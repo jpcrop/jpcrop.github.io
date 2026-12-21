@@ -240,8 +240,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <div class="toast" id="toast"></div>
 
 <script src="jszip.min.js"></script>
-<script src="core.js?v=20261221b"></script>
-<script src="eco.js?v=20261221b"></script>
+<script src="core.js?v=20261221c"></script>
+<script src="eco.js?v=20261221c"></script>
 <script>
 (function(){
   var $ = function(s){return document.querySelector(s)};
@@ -276,17 +276,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         ['합계','금액 + 부가세'],
         ['일자별 소계','평균단가·금액·부가세·합계를 그날 첫 행부터 합산'],
         ['합계 행','마지막 행에 일자별 소계의 합, 원본 평균단가 열은 숨김']]}
-    ,eco:{name:'친환경', short:'친환경', engine:'eco', noRate:true, rate:100,
+    ,eco:{name:'친환경', short:'친환경', engine:'eco', rate:151.2,
       h1:'내역서를 넣으면<br>친환경 품목만 바로 남습니다.',
-      intro:'웰스토리 내역서 엑셀 파일을 그대로 넣으세요. 품목명이나 규격에 친환경·무항생제·유기농·무농약이 들어간 품목만 남기고 나머지는 모두 지웁니다.',
+      intro:'웰스토리 내역서 엑셀 파일을 그대로 넣으세요. 품목명이나 규격에 친환경·무항생제·유기농·무농약이 들어간 품목만 남기고, 평균단가 오른쪽에 배율을 적용한 단가를 넣어 금액을 다시 계산합니다.',
       drop:'내역서 원본 파일을 여기에 끌어다 놓으세요',
       rules:[
-        ['남기는 품목','품목명·규격에 친환경, 무항생제, 유기농, 무농약 중 하나라도 들어간 품목'],
-        ['나머지 품목','모두 삭제'],
-        ['분류 · 일자','남은 품목 기준으로 다시 묶어서 표시'],
-        ['소계','분류별로 남은 품목만 다시 합산 (수식)'],
-        ['합계','마지막 행에 분류별 소계의 합 (수식)'],
-        ['양식','제목·로고·머리글·인쇄 설정은 원본 그대로, 엑셀로 바로 받기']]}
+        ['남기는 품목','품목명·규격에 친환경, 무항생제, 유기농, 무농약 중 하나라도 들어간 품목만 남기고 나머지는 삭제'],
+        ['단가 열 추가','평균단가 오른쪽 J열에 평균단가 × {rate}%, 10원 단위 반올림'],
+        ['입고금액','새 단가 × 수량, 1원 단위 반올림'],
+        ['부가세 · 합계','원본에 부가세가 있던 품목만 입고금액의 10%, 합계 = 입고금액 + 부가세'],
+        ['분류별 소계','남은 품목만 분류별로 다시 합산 (수식)'],
+        ['합계 행','분류별 소계의 합 (수식), 제목·로고·인쇄 설정은 원본 그대로']]}
   };
   var INTRO_DEFAULT = null;
   function renderIntro(){
@@ -326,7 +326,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   function rate(){ var v = parseFloat($('#rate').value); return isFinite(v) && v>0 ? v : VENDORS[vendor].rate; }
   var libsP = null;
   function loadScript(src){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=function(){rej(new Error('필요한 프로그램을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'))}; document.head.appendChild(s); }); }
-  function loadLibs(){ if(!libsP) libsP = Promise.all([loadScript('lib/xlsx.full.min.js'), loadScript('lib/exceljs.min.js'), loadScript('cj.js?v=20261221b')]); return libsP; }
+  function loadLibs(){ if(!libsP) libsP = Promise.all([loadScript('lib/xlsx.full.min.js'), loadScript('lib/exceljs.min.js'), loadScript('cj.js?v=20261221c')]); return libsP; }
   function outName(name, v){
     var base = name.replace(/\.xlsx?$/i,'');
     if (v==='eco') return base.replace(/_?원본/,'') + '_친환경.xlsx';
@@ -359,7 +359,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   function run(job){
     return job.file.arrayBuffer().then(function(buf){
       var V=VENDORS[job.vendor];
-      if (V.engine==='eco') { if (/\.xls$/i.test(job.name)) throw new Error('예전 엑셀 형식(.xls) 파일이에요. 엑셀에서 "다른 이름으로 저장 → Excel 통합 문서(.xlsx)"로 저장한 뒤 넣어 주세요.'); return EcoFilter.process(buf,{}); }
+      if (V.engine==='eco') { if (/\.xls$/i.test(job.name)) throw new Error('예전 엑셀 형식(.xls) 파일이에요. 엑셀에서 "다른 이름으로 저장 → Excel 통합 문서(.xlsx)"로 저장한 뒤 넣어 주세요.'); return EcoFilter.process(buf,{rate:rate()}); }
       if (V.engine==='cj') return loadLibs().then(function(){ return CJProcessor.process(new Uint8Array(buf),{rate:rate(), vendorName:V.short}); });
       if (/\.xls$/i.test(job.name)) throw new Error('예전 엑셀 형식(.xls) 파일이에요. 엑셀에서 열어 "다른 이름으로 저장 → Excel 통합 문서(.xlsx)"로 저장한 뒤 넣어 주세요.');
       return StatementProcessor.process(buf,{rate:rate(), vatIncluded:V.vat, sumNewPrice:V.sumPrice, vendorName:V.short});
@@ -440,23 +440,23 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     h += '<div class="stats">'
       + st('남은 품목', it.length+'건', '원본 '+r.origCount+'건 중')
       + st('분류', r.groups.length+'개', r.groups.map(function(x){return x.cat}).join(' · ') || '-')
-      + st('찾은 단어', r.keywords.filter(function(w){return r.counts[w]}).length+'종', r.keywords.map(function(w){return w+' '+r.counts[w]}).join(' · '))
-      + st('입고금액', won(g.amt), '수량 '+qtyFmt(g.qty))
-      + st('부가세', won(g.vat), '')
-      + st('합계', won(g.total), dates.length? dates[0].slice(5)+' – '+dates[dates.length-1].slice(5):'', true)
+      + st('단가 배율', r.rate+'%', r.keywords.map(function(w){return w+' '+r.counts[w]}).join(' · '))
+      + st('입고금액', won(g.amt), '원본 '+won(r.orig.amt))
+      + st('부가세', won(g.vat), '원본 '+won(r.orig.vat))
+      + st('합계', won(g.total), '원본 '+won(r.orig.total), true)
       + '</div>';
     if(!it.length){ h += '<div class="err-box" style="color:var(--ink2)">친환경·무항생제·유기농·무농약이 들어간 품목이 없어요. 받은 파일에는 머리글과 합계만 남아요.</div>'; }
     else {
-      h += '<div class="tbl-wrap"><table><thead><tr><th class="l">분류</th><th class="l">일자</th><th class="l">품목명 · 규격</th><th>수량</th><th class="l">단위</th><th>평균단가</th><th>입고금액</th><th>부가세</th><th>합계</th></tr></thead><tbody>';
+      h += '<div class="tbl-wrap"><table><thead><tr><th class="l">분류</th><th class="l">일자</th><th class="l">품목명 · 규격</th><th>수량</th><th class="l">단위</th><th>평균단가</th><th>단가</th><th>입고금액</th><th>부가세</th><th>합계</th></tr></thead><tbody>';
       r.groups.forEach(function(gr){
         it.filter(function(x){return x.cat===gr.cat}).forEach(function(x){
           h += '<tr><td class="l muted">'+esc(x.cat)+'</td><td class="l muted">'+esc(x.date)+'</td>'
             + '<td class="l name">'+hl(x.name,r.keywords)+x.words.map(function(w){return '<span class="kw">'+esc(w)+'</span>'}).join('')+'<div class="spec">'+hl(x.spec,r.keywords)+'</div></td>'
-            + '<td>'+qtyFmt(x.qty)+'</td><td class="l muted">'+esc(x.unit)+'</td><td class="muted">'+won(x.price)+'</td><td>'+won(x.amt)+'</td><td class="'+(x.vat?'tax':'muted')+'">'+won(x.vat)+'</td><td>'+won(x.total)+'</td></tr>';
+            + '<td>'+qtyFmt(x.qty)+'</td><td class="l muted">'+esc(x.unit)+'</td><td class="muted">'+won(x.price)+'</td><td class="new">'+won(x.np)+'</td><td>'+won(x.amt)+'</td><td class="'+(x.vat?'tax':'muted')+'">'+won(x.vat)+'</td><td>'+won(x.total)+'</td></tr>';
         });
-        h += '<tr class="sub"><td class="lbl" colspan="3">'+esc(gr.cat)+' 소계 · '+gr.count+'건</td><td>'+qtyFmt(gr.qty)+'</td><td></td><td></td><td>'+won(gr.amt)+'</td><td>'+won(gr.vat)+'</td><td>'+won(gr.total)+'</td></tr>';
+        h += '<tr class="sub"><td class="lbl" colspan="3">'+esc(gr.cat)+' 소계 · '+gr.count+'건</td><td>'+qtyFmt(gr.qty)+'</td><td></td><td></td><td></td><td>'+won(gr.amt)+'</td><td>'+won(gr.vat)+'</td><td>'+won(gr.total)+'</td></tr>';
       });
-      h += '<tr class="gt"><td class="lbl" colspan="3">합계</td><td>'+qtyFmt(g.qty)+'</td><td></td><td></td><td>'+won(g.amt)+'</td><td>'+won(g.vat)+'</td><td>'+won(g.total)+'</td></tr>';
+      h += '<tr class="gt"><td class="lbl" colspan="3">합계</td><td>'+qtyFmt(g.qty)+'</td><td></td><td></td><td></td><td>'+won(g.amt)+'</td><td>'+won(g.vat)+'</td><td>'+won(g.total)+'</td></tr>';
       h += '</tbody></table></div>';
     }
     h += '</div>';
