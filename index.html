@@ -213,7 +213,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <p>엑셀 파일 · 여러 개를 한 번에 넣어도 됩니다</p>
     </div>
     <span class="btn pick">파일 선택</span>
-    <input type="file" id="file" accept=".xlsx" multiple hidden>
+    <input type="file" id="file" accept=".xlsx,.xls" multiple hidden>
   </label>
   <div class="opts">
     <label class="rate">단가 배율 <input id="rate" type="number" step="0.1" min="1" value="151.2"> %</label>
@@ -248,15 +248,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         ['총액','공급가액 + 세액'],
         ['일자별 소계','페이지가 나뉘어도 그날 첫 행부터 합산, 빠진 소계는 행을 새로 넣음'],
         ['총계','마지막 행에 일자별 소계의 합, 원본 단가 열은 숨김']]},
-    cj:{name:'CJ프레시웨이', short:'CJ프레시웨이', rate:151.2, vat:false, sumPrice:false,
-      L:{price:'단가', supply:'공급가액', tax:'세액', total:'총액', grand:'총계'},
+    cj:{name:'CJ프레시웨이', short:'CJ프레시웨이', rate:168.7, engine:'cj',
+      L:{price:'단가', supply:'과세+비과세', tax:'부가세', total:'총합계', grand:'합계'},
       rules:[
-        ['단가 열 추가','원본 단가 옆에 원본 단가 × {rate}%, 10원 단위 반올림'],
-        ['공급가액','새 단가 × 수량, 1원 단위 반올림'],
-        ['세액','원본에 세액이 있던 품목만 공급가액의 10%, 없던 품목은 0'],
-        ['총액','공급가액 + 세액'],
-        ['일자별 소계','페이지가 나뉘어도 그날 첫 행부터 합산, 빠진 소계는 행을 새로 넣음'],
-        ['총계','마지막 행에 일자별 소계의 합, 원본 단가 열은 숨김']]},
+        ['단가 열 추가','원본 단가 옆 P열에 원본 단가 × {rate}%, 10원 단위 반올림'],
+        ['과세','원본에 과세 금액이 있던 품목만 새 단가 × 수량, 나머지는 0'],
+        ['부가세','과세 금액의 10%, 면세 품목은 0'],
+        ['합계 · 비과세','과세 품목은 합계 = 과세 + 부가세, 면세 품목은 비과세 = 새 단가 × 수량'],
+        ['일자별 소계','과세·부가세·합계·비과세·총합계를 바로 앞 소계 다음 행부터 합산'],
+        ['합계 행','마지막 행에 일자별 소계의 합, 원본 단가 열은 숨김 · 원본 .xls 그대로 넣으면 됨']]},
     shinsegae:{name:'신세계푸드', short:'신세계푸드', rate:121.5, vat:true, sumPrice:true,
       L:{price:'평균단가', supply:'금액', tax:'부가세', total:'합계', grand:'합계'},
       rules:[
@@ -293,8 +293,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
   function syncRateText(){ document.querySelectorAll('.rateTxt').forEach(function(e){e.textContent = rate()}); }
   function rate(){ var v = parseFloat($('#rate').value); return isFinite(v) && v>0 ? v : VENDORS[vendor].rate; }
+  var libsP = null;
+  function loadScript(src){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=function(){rej(new Error('필요한 프로그램을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'))}; document.head.appendChild(s); }); }
+  function loadLibs(){ if(!libsP) libsP = Promise.all([loadScript('lib/xlsx.full.min.js'), loadScript('lib/exceljs.min.js'), loadScript('cj.js')]); return libsP; }
   function outName(name){
-    var base = name.replace(/\.xlsx$/i,'');
+    var base = name.replace(/\.xlsx?$/i,'');
     if (/원본/.test(base)) base = base.replace(/원본/,'가공'); else base += '_가공';
     return base + '.xlsx';
   }
@@ -314,8 +317,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   });
 
   function addFiles(list){
-    var arr = Array.prototype.slice.call(list||[]).filter(function(f){return /\.xlsx$/i.test(f.name)});
-    if(!arr.length){ toast('엑셀 파일(.xlsx)만 넣을 수 있어요'); return; }
+    var arr = Array.prototype.slice.call(list||[]).filter(function(f){return /\.xlsx?$/i.test(f.name)});
+    if(!arr.length){ toast('엑셀 파일(.xlsx, .xls)만 넣을 수 있어요'); return; }
     var start = jobs.length, v = vendor;
     arr.forEach(function(f){ jobs.push({file:f, name:f.name, vendor:v}); });
     Promise.all(jobs.slice(start).map(run)).then(function(){ if(vendor!==v) return; active = start; render(); $('#results').scrollIntoView({behavior:'smooth',block:'start'}); });
@@ -323,7 +326,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
   function run(job){
     return job.file.arrayBuffer().then(function(buf){
-      var V=VENDORS[job.vendor]; return StatementProcessor.process(buf,{rate:rate(), vatIncluded:V.vat, sumNewPrice:V.sumPrice, vendorName:V.short});
+      var V=VENDORS[job.vendor];
+      if (V.engine==='cj') return loadLibs().then(function(){ return CJProcessor.process(new Uint8Array(buf),{rate:rate(), vendorName:V.short}); });
+      if (/\.xls$/i.test(job.name)) throw new Error('예전 엑셀 형식(.xls) 파일이에요. 엑셀에서 열어 "다른 이름으로 저장 → Excel 통합 문서(.xlsx)"로 저장한 뒤 넣어 주세요.');
+      return StatementProcessor.process(buf,{rate:rate(), vatIncluded:V.vat, sumNewPrice:V.sumPrice, vendorName:V.short});
     }).then(function(res){ job.res = res; job.err = null; if(job.url) URL.revokeObjectURL(job.url); job.url = URL.createObjectURL(res.file); job.out = outName(job.name); })
       .catch(function(e){ job.err = e && e.message || String(e); job.res = null; });
   }
