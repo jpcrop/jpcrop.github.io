@@ -78,6 +78,16 @@ mark.hit{background:#e6f2e8;color:#1f5a2c;border-radius:3px;padding:0 1px}
 .pill.new{background:#fff2cc;color:#8a6d12}.pill.gone{background:#eee9df;color:var(--ink2)}
 tr.newrow td{background:#fff2cc}
 .badge.newb{background:#fff2cc;color:#8a6d12}
+.subtabs{display:none;border-bottom:1px solid var(--line);background:#f1f6f1}
+.subtabs.on{display:block}
+.subtabs .wrap{display:flex;align-items:center;gap:8px;height:52px}
+.subtabs .sl{font-size:12px;color:#2f7a3e;font-weight:700;margin-right:6px}
+.stab{display:inline-flex;align-items:center;gap:8px;border:1px solid #cfe2d2;background:#fff;border-radius:9px;padding:6px 14px;cursor:pointer;opacity:.6}
+.stab img{height:18px;display:block}
+.stab[data-v="ecocj"] img{height:22px}
+.stab.on{opacity:1;border-color:#2f7a3e;box-shadow:0 0 0 1px #2f7a3e inset}
+.stab .cnt{font-size:11px;font-weight:700;background:var(--accent);color:var(--accent-ink);border-radius:9px;padding:0 6px;line-height:17px;display:none}
+.stab .cnt.on{display:inline-block}
 .mtabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:12px 24px;border-bottom:1px solid var(--line);background:#faf8f3}
 .mlab{font-size:12px;color:var(--ink3);margin-right:4px}
 .mtab{border:1px solid var(--line2);background:var(--card);border-radius:8px;padding:6px 14px;font-size:13.5px;font-weight:650;cursor:pointer;color:var(--ink2)}
@@ -227,6 +237,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     <button class="vtab" data-v="mon" title="월별 사용품목 비교"><span class="mon"><i></i>월별 사용품목</span><span class="cnt"></span></button>
   </div>
 </nav>
+<div class="subtabs" id="subtabs" aria-label="친환경 거래처">
+  <div class="wrap">
+    <span class="sl">친환경 ·</span>
+    <button class="stab" data-v="eco" title="웰스토리 친환경"><img src="logos/welstory.png" alt="웰스토리"><span class="cnt"></span></button>
+    <button class="stab" data-v="ecocj" title="CJ프레시웨이 친환경"><img src="logos/cj.png" alt="CJ프레시웨이"><span class="cnt"></span></button>
+  </div>
+</div>
 
 <main class="wrap">
   <section class="intro">
@@ -310,6 +327,18 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         ['부가세 · 합계','원본에 부가세가 있던 품목만 입고금액의 10%, 합계 = 입고금액 + 부가세'],
         ['분류별 소계','남은 품목만 분류별로 다시 합산 (수식)'],
         ['합계 행','분류별 소계의 합 (수식), 제목·로고·인쇄 설정은 원본 그대로']]}
+    ,ecocj:{name:'CJ프레시웨이 친환경', short:'CJ프레시웨이 친환경', engine:'cjeco', rate:168.7,
+      L:{price:'주문금액', supply:'주문금액', tax:'부가세', total:'합계', grand:'총계'},
+      h1:'CJ 친환경 내역서를 넣으면<br>배율이 적용된 금액이 바로 나옵니다.',
+      intro:'CJ프레시웨이에서 내려받은 친환경 식재 발주율(일자별) 원본(.xls)을 그대로 넣으세요. 주문금액에 배율을 적용하고 부가세·합계·일자별 소계·총계를 수식으로 채웁니다.',
+      drop:'CJ프레시웨이 친환경 원본 파일을 여기에 끌어다 놓으세요',
+      rules:[
+        ['주문금액 열 추가','원본 주문금액 오른쪽 Q열에 원본 주문금액 × {rate}%, 10원 단위 반올림'],
+        ['부가세','원본에 부가세가 있던 품목만 새 주문금액의 10%, 없던 품목은 0'],
+        ['합계','새 주문금액 + 부가세'],
+        ['일자별 소계','수량·주문금액·부가세·합계를 바로 앞 소계 다음 행부터 합산'],
+        ['총계','마지막 행에 일자별 소계의 합'],
+        ['원본 열','원본 주문금액(P열)은 숨김 · 원본 .xls 그대로 넣으면 결과는 .xlsx']]}
     ,mon:{name:'월별 사용품목', short:'월별 사용품목', engine:'mon', noRate:true, rate:100,
       h1:'이번 달 주문 품목을<br>지난달과 바로 비교합니다.',
       intro:'웰스토리 월별 발주품목 엑셀 파일에 이번 달 주문 내역 시트를 붙여 넣고 그대로 넣으세요. 품목코드로 바로 앞 달과 비교해 새로 생긴 품목과 없어진 품목을 나눠 보여 줍니다.',
@@ -345,7 +374,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     if(!VENDORS[v]) v='welstory';
     if(jobs) save();
     vendor=v; load();
-    document.querySelectorAll('.vtab').forEach(function(b){ b.classList.toggle('on', b.dataset.v===v); });
+    var isEco = (v==='eco'||v==='ecocj');
+    document.querySelectorAll('.vtab').forEach(function(b){ b.classList.toggle('on', b.dataset.v===v || (isEco && b.dataset.v==='eco')); });
+    $('#subtabs').classList.toggle('on', isEco);
+    document.querySelectorAll('.stab').forEach(function(b){ b.classList.toggle('on', b.dataset.v===v); });
+    if(isEco){ lastEco = v; }
     document.querySelectorAll('.vName').forEach(function(e){ e.textContent = VENDORS[v].short; });
     var r0=null; try{ r0 = localStorage.getItem('rate.v2:'+v); }catch(e){}
     $('#rate').value = r0 || String(VENDORS[v].rate);
@@ -353,17 +386,22 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     if(!noHash){ try{ history.replaceState(null,'',location.pathname+location.search+'#'+v); }catch(e){} }
     if(jobs.length) render(); else { $('#results').classList.remove('on'); $('#view').innerHTML=''; $('#files').innerHTML=''; }
   }
-  document.querySelectorAll('.vtab').forEach(function(b){ b.onclick=function(){ setVendor(b.dataset.v); }; });
-  function counts(){ document.querySelectorAll('.vtab').forEach(function(b){ var n=state[b.dataset.v].jobs.length; var c=b.querySelector('.cnt'); c.textContent=n; c.classList.toggle('on', n>0); }); }
+  var lastEco = 'eco';
+  document.querySelectorAll('.vtab').forEach(function(b){ b.onclick=function(){ setVendor(b.dataset.v==='eco' ? lastEco : b.dataset.v); }; });
+  document.querySelectorAll('.stab').forEach(function(b){ b.onclick=function(){ setVendor(b.dataset.v); }; });
+  function counts(){
+    document.querySelectorAll('.vtab,.stab').forEach(function(b){ var n=state[b.dataset.v].jobs.length; if(b.classList.contains('vtab') && b.dataset.v==='eco') n+=state.ecocj.jobs.length; var c=b.querySelector('.cnt'); c.textContent=n; c.classList.toggle('on', n>0); });
+  }
 
   function syncRateText(){ document.querySelectorAll('.rateTxt').forEach(function(e){e.textContent = rate()}); }
   function rate(){ var v = parseFloat($('#rate').value); return isFinite(v) && v>0 ? v : VENDORS[vendor].rate; }
   var libsP = null;
   function loadScript(src){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=function(){rej(new Error('필요한 프로그램을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'))}; document.head.appendChild(s); }); }
-  function loadLibs(){ if(!libsP) libsP = Promise.all([loadScript('lib/xlsx.full.min.js'), loadScript('lib/exceljs.min.js'), loadScript('cj.js?v=20261221c')]); return libsP; }
+  function loadLibs(){ if(!libsP) libsP = Promise.all([loadScript('lib/xlsx.full.min.js'), loadScript('lib/exceljs.min.js'), loadScript('cj.js?v=20261221c'), loadScript('cjeco.js?v=20261223a')]); return libsP; }
   function outName(name, v){
     var base = name.replace(/\.xlsx?$/i,'');
     if (v==='mon') return base.replace(/_?원본/,'') + '_비교.xlsx';
+    if (v==='ecocj') { base = base.replace(/_?원본/,''); return base + '_가공.xlsx'; }
     if (v==='eco') return base.replace(/_?원본/,'') + '_친환경.xlsx';
     if (/원본/.test(base)) base = base.replace(/원본/,'가공'); else base += '_가공';
     return base + '.xlsx';
@@ -396,6 +434,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       var V=VENDORS[job.vendor];
       if (V.engine==='mon') { if (/\.xls$/i.test(job.name)) throw new Error('예전 엑셀 형식(.xls) 파일이에요. 엑셀에서 "다른 이름으로 저장 → Excel 통합 문서(.xlsx)"로 저장한 뒤 넣어 주세요.'); return MonthlyDiff.process(buf,{target:job.target}); }
       if (V.engine==='eco') { if (/\.xls$/i.test(job.name)) throw new Error('예전 엑셀 형식(.xls) 파일이에요. 엑셀에서 "다른 이름으로 저장 → Excel 통합 문서(.xlsx)"로 저장한 뒤 넣어 주세요.'); return EcoFilter.process(buf,{rate:rate()}); }
+      if (V.engine==='cjeco') return loadLibs().then(function(){ return CJEcoProcessor.process(new Uint8Array(buf),{rate:rate()}); });
       if (V.engine==='cj') return loadLibs().then(function(){ return CJProcessor.process(new Uint8Array(buf),{rate:rate(), vendorName:V.short}); });
       if (/\.xls$/i.test(job.name)) throw new Error('예전 엑셀 형식(.xls) 파일이에요. 엑셀에서 열어 "다른 이름으로 저장 → Excel 통합 문서(.xlsx)"로 저장한 뒤 넣어 주세요.');
       return StatementProcessor.process(buf,{rate:rate(), vatIncluded:V.vat, sumNewPrice:V.sumPrice, vendorName:V.short});
@@ -443,7 +482,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       + '</div><span class="sp"></span><label class="chk"><input type="checkbox" id="orig"'+(showOrig?' checked':'')+'> 원본 '+LB.price+' 같이 보기</label></div>';
     h += '<div class="tbl-wrap"><table><thead><tr>'
       + '<th class="l">번호</th><th class="l">입고일자</th><th class="l">품명 · 규격</th><th>수량</th><th class="l">단위</th>'
-      + '<th class="orig">원본 '+LB.price+'</th><th>'+LB.price+'<span class="col">'+r.columns.newPrice+'</span></th>'
+      + '<th class="orig">원본 '+LB.price+'</th>'+(r.mergeNP?'':'<th>'+LB.price+'<span class="col">'+r.columns.newPrice+'</span></th>')
       + '<th>'+LB.supply+'<span class="col">'+r.columns.supply+'</span></th><th>'+LB.tax+'<span class="col">'+r.columns.tax+'</span></th><th>'+LB.total+'<span class="col">'+r.columns.total+'</span></th>'
       + '</tr></thead><tbody>';
     r.groups.forEach(function(x,gi){
@@ -452,13 +491,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         h += '<tr><td class="l muted">'+esc(it.no||'')+'</td><td class="l muted">'+esc(x.date)+'</td>'
           + '<td class="l name">'+esc(it.name)+(it.taxable?'<span class="badge">과세</span>':'')+'<div class="spec">'+esc(it.spec)+'</div></td>'
           + '<td>'+qtyFmt(it.qty)+'</td><td class="l muted">'+esc(it.unit)+'</td>'
-          + '<td class="orig muted">'+won(it.price)+'</td><td class="new">'+won(it.newPrice)+'</td>'
+          + '<td class="orig muted">'+won(it.price)+'</td>'+(r.mergeNP?'':'<td class="new">'+won(it.newPrice)+'</td>')
           + '<td>'+won(it.supply)+'</td><td class="'+(it.tax?'tax':'muted')+'">'+won(it.tax)+'</td><td>'+won(it.total)+'</td></tr>';
       });
-      h += '<tr class="sub"><td class="lbl" colspan="2">소계</td><td class="lbl">'+x.date+' · '+x.items.length+'건</td><td></td><td></td><td class="orig"></td><td></td>'
+      h += '<tr class="sub"><td class="lbl" colspan="2">소계</td><td class="lbl">'+x.date+' · '+x.items.length+'건</td><td></td><td></td><td class="orig"></td>'+(r.mergeNP?'':'<td></td>')
         + '<td>'+won(x.supply)+'</td><td>'+won(x.tax)+'</td><td>'+won(x.total)+'</td></tr>';
     });
-    if(dayFilter==null) h += '<tr class="gt"><td class="lbl" colspan="2">'+LB.grand+'</td><td class="lbl">일자별 소계 '+r.groups.length+'개의 합</td><td></td><td></td><td class="orig"></td><td></td><td>'+won(g.supply)+'</td><td>'+won(g.tax)+'</td><td>'+won(g.total)+'</td></tr>';
+    if(dayFilter==null) h += '<tr class="gt"><td class="lbl" colspan="2">'+LB.grand+'</td><td class="lbl">일자별 소계 '+r.groups.length+'개의 합</td><td></td><td></td><td class="orig"></td>'+(r.mergeNP?'':'<td></td>')+'<td>'+won(g.supply)+'</td><td>'+won(g.tax)+'</td><td>'+won(g.total)+'</td></tr>';
     h += '</tbody></table></div></div>';
     $('#view').innerHTML = h;
     $('#dl').onclick = function(){ download(j); };
