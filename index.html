@@ -76,7 +76,8 @@ mark.hit{background:#e6f2e8;color:#1f5a2c;border-radius:3px;padding:0 1px}
 .mtitle span{color:var(--ink3);font-size:12.5px}
 .mtitle .pill{font-size:11px;font-weight:700;border-radius:9px;padding:1px 8px}
 .pill.new{background:#fff2cc;color:#8a6d12}.pill.gone{background:#eee9df;color:var(--ink2)}
-tr.newrow td{background:#fff8de}
+tr.newrow td{background:#fff2cc}
+.badge.newb{background:#fff2cc;color:#8a6d12}
 .mtabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:12px 24px;border-bottom:1px solid var(--line);background:#faf8f3}
 .mlab{font-size:12px;color:var(--ink3);margin-right:4px}
 .mtab{border:1px solid var(--line2);background:var(--card);border-radius:8px;padding:6px 14px;font-size:13.5px;font-weight:650;cursor:pointer;color:var(--ink2)}
@@ -263,7 +264,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <script src="jszip.min.js"></script>
 <script src="core.js?v=20261221c"></script>
 <script src="eco.js?v=20261221c"></script>
-<script src="mon.js?v=20261223a"></script>
+<script src="mon.js?v=20261223b"></script>
 <script>
 (function(){
   var $ = function(s){return document.querySelector(s)};
@@ -467,18 +468,19 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   setVendor((location.hash||'').replace('#',''), true);
   window.addEventListener('hashchange', function(){ var h=(location.hash||'').replace('#',''); if(h!==vendor) setVendor(h, true); });
   function hl(s, words){ var out=esc(s); words.forEach(function(w){ out = out.split(esc(w)).join('<mark class="hit">'+esc(w)+'</mark>'); }); return out; }
-  function monTable(list, cls){
-    var h='<div class="tbl-wrap" style="max-height:none"><table><thead><tr><th class="l">번호</th><th class="l">품목코드</th><th class="l">분류</th><th class="l">품목명 · 규격</th><th>수량</th><th class="l">단위</th><th>평균단가</th><th>매출금액</th></tr></thead><tbody>';
+  function monTable(list, cls, scroll){
+    var h='<div class="tbl-wrap"'+(scroll?'':' style="max-height:none"')+'><table><thead><tr><th class="l">번호</th><th class="l">품목코드</th><th class="l">분류</th><th class="l">품목명 · 규격</th><th>수량</th><th class="l">단위</th><th>평균단가</th><th>매출금액</th></tr></thead><tbody>';
     var sum=0;
     list.forEach(function(x,i){ sum+=x.amt;
-      h+='<tr class="'+cls+'"><td class="l muted">'+(i+1)+'</td><td class="l muted">'+esc(x.code)+'</td><td class="l muted">'+esc(x.cat)+'</td><td class="l name">'+esc(x.name)+'<div class="spec">'+esc(x.spec)+'</div></td><td>'+qtyFmt(x.qty)+'</td><td class="l muted">'+esc(x.unit)+'</td><td class="muted">'+won(x.price)+'</td><td>'+won(x.amt)+'</td></tr>'; });
+      var rc = cls==='auto' ? (x.isNew?'newrow':'') : cls;
+      h+='<tr class="'+rc+'"><td class="l muted">'+(i+1)+'</td><td class="l muted">'+esc(x.code)+'</td><td class="l muted">'+esc(x.cat)+'</td><td class="l name">'+esc(x.name)+(cls==='auto'&&x.isNew?'<span class="badge newb">새 품목</span>':'')+'<div class="spec">'+esc(x.spec)+'</div></td><td>'+qtyFmt(x.qty)+'</td><td class="l muted">'+esc(x.unit)+'</td><td class="muted">'+won(x.price)+'</td><td>'+won(x.amt)+'</td></tr>'; });
     if(!list.length) h+='<tr><td class="l muted" colspan="8">해당 품목이 없어요.</td></tr>';
     h+='<tr class="sub"><td class="lbl" colspan="4">합계 · '+list.length+'건</td><td></td><td></td><td></td><td>'+won(sum)+'</td></tr></tbody></table></div>';
     return {html:h, sum:sum};
   }
   function renderMon(j){
     var r=j.res;
-    var A=monTable(r.added,'newrow'), B=monTable(r.removed,'');
+    var A=monTable(r.added,'newrow'), B=monTable(r.removed,''), C=monTable(r.all||[],'auto',true);
     var h='<div class="sheet" id="sheet">';
     h += '<div class="sheet-head"><div><div class="t">월별 사용품목 · 사업소</div><h3>'+esc(r.site||'월별 발주품목')+'</h3><div class="fn">'+esc(j.out)+'</div></div>';
     h += '<div class="actions"><button class="btn primary" id="dl"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></svg>엑셀로 받기</button></div></div>';
@@ -491,6 +493,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       + st('계속 주문', (r.curCount-r.added.length)+'개', '두 달 모두 주문')
       + st('받는 파일', '“'+r.newSheet+'”', '시트 추가 · 새 품목 노랑 표시')
       + '</div>';
+    h += '<div class="mtitle"><h4>'+esc(r.cur)+' 원본 전체 품목</h4><span class="pill gone">'+(r.all||[]).length+'개</span><span>노랑 음영 = 전달('+esc(r.prev)+') 대비 새로운 품목</span></div>'+C.html;
     h += '<div class="mtitle"><h4>전달 대비 새로운 품목</h4><span class="pill new">'+r.added.length+'건</span><span>'+esc(r.prev)+'에는 없고 '+esc(r.cur)+'에 새로 주문</span></div>'+A.html;
     h += '<div class="mtitle"><h4>전달 대비 없어진 품목</h4><span class="pill gone">'+r.removed.length+'건</span><span>'+esc(r.prev)+'에는 주문했지만 '+esc(r.cur)+'에는 없음 · 금액은 '+esc(r.prev)+' 기준</span></div>'+B.html;
     h += '</div>';

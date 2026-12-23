@@ -266,7 +266,8 @@
       file: file, monthly: true, cur: cur.name, prev: prev.name, site: cur.parsed.site, period: cur.parsed.period,
       sheets: usable.map(function (s) { return s.name; }), target: cur.name,
       curCount: cur.parsed.items.length, prevCount: prev.parsed.items.length,
-      added: added.map(strip), removed: removed.map(strip), newSheet: nm
+      added: added.map(strip), removed: removed.map(strip), newSheet: nm,
+      all: cur.parsed.items.map(function (it) { var o2 = strip(it); o2.isNew = !prevKeys[keyOf(it)]; return o2; })
     };
   }
 
