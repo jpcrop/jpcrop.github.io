@@ -3,7 +3,7 @@ const API='https://script.google.com/macros/s/AKfycby2YEFs2tESf3DOzPPQ2CDfHdTVZM
 const ls={get:()=>{try{return localStorage.getItem('t')}catch{return null}},set:v=>{try{v?localStorage.setItem('t',v):localStorage.removeItem('t')}catch{}}};
 const call=async x=>{const r=await fetch(API,{method:'POST',body:JSON.stringify(x)});if(!r.ok)throw 0;return r.json()};
 const open_=async(n,k)=>{const r=await fetch(n);if(!r.ok)throw 0;const u=new Uint8Array(await r.arrayBuffer()),K=await crypto.subtle.importKey('raw',Uint8Array.from(atob(k),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']),d=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},K,u.slice(12));return new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('gzip'))).text()};
-const go=async(t,k,empty)=>{const page=open_('app.bin?e522e5b1a5',k);
+const go=async(t,k,empty)=>{const page=open_('app.bin?cedf6bcb10',k);
   if(empty){const W=JSON.parse(await open_('data.bin?f22179cf6b',k));const G=[];let g=[],n=0;for(const w of W){const z=JSON.stringify(w).length;if(n+z>5e5){G.push(g);g=[];n=0}g.push(w);n+=z}G.push(g);for(const[i,w]of G.entries()){say(`처음 한 번만 자료를 옮깁니다 (${i+1}/${G.length})`);const r=await call({a:'seed',t,w,last:i===G.length-1});if(r.error)throw 0}}
   const h=await page;window.__S={t,api:API};document.open();document.write(h);document.close()};
 const form=(t,e)=>{f.hidden=false;b.disabled=false;say(t||'',e);f.p.focus()};
