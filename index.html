@@ -68,6 +68,23 @@ header.top{border-bottom:1px solid var(--line);background:var(--paper)}
 .vdiv{width:1px;height:24px;background:var(--line2);align-self:center;margin:0 6px}
 .kw{display:inline-block;font-size:10.5px;padding:0 5px;border-radius:4px;margin-left:5px;font-weight:600;vertical-align:1px;background:#e6f2e8;color:#2f7a3e}
 mark.hit{background:#e6f2e8;color:#1f5a2c;border-radius:3px;padding:0 1px}
+.vtab .mon{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:750;letter-spacing:-0.03em;color:#8a6d12}
+.vtab .mon i{width:20px;height:20px;border-radius:5px;border:2px solid #c99a16;position:relative;display:inline-block;background:#fff6d6}
+.vtab .mon i:before{content:"";position:absolute;left:2px;right:2px;top:4px;height:2px;background:#c99a16}
+.mtitle{display:flex;align-items:baseline;gap:10px;padding:18px 24px 10px;border-top:1px solid var(--line)}
+.mtitle h4{margin:0;font-size:15px;letter-spacing:-0.02em}
+.mtitle span{color:var(--ink3);font-size:12.5px}
+.mtitle .pill{font-size:11px;font-weight:700;border-radius:9px;padding:1px 8px}
+.pill.new{background:#fff2cc;color:#8a6d12}.pill.gone{background:#eee9df;color:var(--ink2)}
+tr.newrow td{background:#fff8de}
+.mtabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:12px 24px;border-bottom:1px solid var(--line);background:#faf8f3}
+.mlab{font-size:12px;color:var(--ink3);margin-right:4px}
+.mtab{border:1px solid var(--line2);background:var(--card);border-radius:8px;padding:6px 14px;font-size:13.5px;font-weight:650;cursor:pointer;color:var(--ink2)}
+.mtab:hover{border-color:var(--ink3)}
+.mtab.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.mtab:disabled{opacity:.4;cursor:default}
+.mhint{margin-left:auto;font-size:12.5px;color:var(--ink3)}
+.msel{border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font:inherit;background:var(--card);color:var(--ink)}
 .kwstats{display:flex;gap:6px;flex-wrap:wrap}
 .vtab .cnt{font-size:11px;font-weight:700;background:var(--accent);color:var(--accent-ink);border-radius:9px;padding:0 6px;line-height:17px;display:none}
 .vtab .cnt.on{display:inline-block}
@@ -206,6 +223,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     <button class="vtab" data-v="shinsegae" title="신세계푸드"><img src="logos/shinsegae.png" alt="신세계푸드"><span class="cnt"></span></button>
     <span class="vdiv" aria-hidden="true"></span>
     <button class="vtab" data-v="eco" title="친환경 품목만 보기"><span class="eco"><i></i>친환경</span><span class="cnt"></span></button>
+    <button class="vtab" data-v="mon" title="월별 사용품목 비교"><span class="mon"><i></i>월별 사용품목</span><span class="cnt"></span></button>
   </div>
 </nav>
 
@@ -245,6 +263,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <script src="jszip.min.js"></script>
 <script src="core.js?v=20261221c"></script>
 <script src="eco.js?v=20261221c"></script>
+<script src="mon.js?v=20261223a"></script>
 <script>
 (function(){
   var $ = function(s){return document.querySelector(s)};
@@ -290,6 +309,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         ['부가세 · 합계','원본에 부가세가 있던 품목만 입고금액의 10%, 합계 = 입고금액 + 부가세'],
         ['분류별 소계','남은 품목만 분류별로 다시 합산 (수식)'],
         ['합계 행','분류별 소계의 합 (수식), 제목·로고·인쇄 설정은 원본 그대로']]}
+    ,mon:{name:'월별 사용품목', short:'월별 사용품목', engine:'mon', noRate:true, rate:100,
+      h1:'이번 달 주문 품목을<br>지난달과 바로 비교합니다.',
+      intro:'웰스토리 월별 발주품목 엑셀 파일에 이번 달 주문 내역 시트를 붙여 넣고 그대로 넣으세요. 품목코드로 바로 앞 달과 비교해 새로 생긴 품목과 없어진 품목을 나눠 보여 줍니다.',
+      drop:'월별 발주품목 파일을 여기에 끌어다 놓으세요',
+      rules:[
+        ['비교 기준','마지막 시트(이번 달)와 바로 앞 시트(지난달)를 품목코드로 비교'],
+        ['새로운 품목','지난달에는 없고 이번 달에 새로 주문한 품목'],
+        ['노랑 음영','이번 달 시트에서 새로운 품목 행을 연한 노랑으로 표시'],
+        ['없어진 품목','지난달에는 주문했지만 이번 달에는 없는 품목 (금액은 지난달 기준)'],
+        ['비교 시트','"N월 비교" 시트를 새로 만들어 두 표를 나눠 정리, 파일을 열면 바로 보임'],
+        ['다른 달 보기','결과 화면에서 비교할 달을 바꾸면 그 달과 바로 앞 달을 다시 비교']]}
   };
   var INTRO_DEFAULT = null;
   function renderIntro(){
@@ -332,6 +362,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   function loadLibs(){ if(!libsP) libsP = Promise.all([loadScript('lib/xlsx.full.min.js'), loadScript('lib/exceljs.min.js'), loadScript('cj.js?v=20261221c')]); return libsP; }
   function outName(name, v){
     var base = name.replace(/\.xlsx?$/i,'');
+    if (v==='mon') return base.replace(/_?원본/,'') + '_비교.xlsx';
     if (v==='eco') return base.replace(/_?원본/,'') + '_친환경.xlsx';
     if (/원본/.test(base)) base = base.replace(/원본/,'가공'); else base += '_가공';
     return base + '.xlsx';
@@ -362,6 +393,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   function run(job){
     return job.file.arrayBuffer().then(function(buf){
       var V=VENDORS[job.vendor];
+      if (V.engine==='mon') { if (/\.xls$/i.test(job.name)) throw new Error('예전 엑셀 형식(.xls) 파일이에요. 엑셀에서 "다른 이름으로 저장 → Excel 통합 문서(.xlsx)"로 저장한 뒤 넣어 주세요.'); return MonthlyDiff.process(buf,{target:job.target}); }
       if (V.engine==='eco') { if (/\.xls$/i.test(job.name)) throw new Error('예전 엑셀 형식(.xls) 파일이에요. 엑셀에서 "다른 이름으로 저장 → Excel 통합 문서(.xlsx)"로 저장한 뒤 넣어 주세요.'); return EcoFilter.process(buf,{rate:rate()}); }
       if (V.engine==='cj') return loadLibs().then(function(){ return CJProcessor.process(new Uint8Array(buf),{rate:rate(), vendorName:V.short}); });
       if (/\.xls$/i.test(job.name)) throw new Error('예전 엑셀 형식(.xls) 파일이에요. 엑셀에서 열어 "다른 이름으로 저장 → Excel 통합 문서(.xlsx)"로 저장한 뒤 넣어 주세요.');
@@ -382,6 +414,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     var all = $('#dlAll'); if(all) all.onclick=function(){ jobs.forEach(function(j,i){ if(j.url) setTimeout(function(){ download(j); }, i*400); }); };
     var j = jobs[active]; if(!j) return;
     if(j.res && j.res.eco){ renderEco(j); return; }
+    if(j.res && j.res.monthly){ renderMon(j); return; }
     if(j.err){ $('#view').innerHTML = '<div class="sheet"><div class="err-box"><b>처리하지 못했어요.</b><br>'+esc(j.err.replace('웰스토리', VENDORS[vendor].short))+'</div></div>'; return; }
     var r = j.res, g = r.grand, LB = VENDORS[vendor].L;
     var first = r.groups[0], last = r.groups[r.groups.length-1];
@@ -434,6 +467,37 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   setVendor((location.hash||'').replace('#',''), true);
   window.addEventListener('hashchange', function(){ var h=(location.hash||'').replace('#',''); if(h!==vendor) setVendor(h, true); });
   function hl(s, words){ var out=esc(s); words.forEach(function(w){ out = out.split(esc(w)).join('<mark class="hit">'+esc(w)+'</mark>'); }); return out; }
+  function monTable(list, cls){
+    var h='<div class="tbl-wrap" style="max-height:none"><table><thead><tr><th class="l">번호</th><th class="l">품목코드</th><th class="l">분류</th><th class="l">품목명 · 규격</th><th>수량</th><th class="l">단위</th><th>평균단가</th><th>매출금액</th></tr></thead><tbody>';
+    var sum=0;
+    list.forEach(function(x,i){ sum+=x.amt;
+      h+='<tr class="'+cls+'"><td class="l muted">'+(i+1)+'</td><td class="l muted">'+esc(x.code)+'</td><td class="l muted">'+esc(x.cat)+'</td><td class="l name">'+esc(x.name)+'<div class="spec">'+esc(x.spec)+'</div></td><td>'+qtyFmt(x.qty)+'</td><td class="l muted">'+esc(x.unit)+'</td><td class="muted">'+won(x.price)+'</td><td>'+won(x.amt)+'</td></tr>'; });
+    if(!list.length) h+='<tr><td class="l muted" colspan="8">해당 품목이 없어요.</td></tr>';
+    h+='<tr class="sub"><td class="lbl" colspan="4">합계 · '+list.length+'건</td><td></td><td></td><td></td><td>'+won(sum)+'</td></tr></tbody></table></div>';
+    return {html:h, sum:sum};
+  }
+  function renderMon(j){
+    var r=j.res;
+    var A=monTable(r.added,'newrow'), B=monTable(r.removed,'');
+    var h='<div class="sheet" id="sheet">';
+    h += '<div class="sheet-head"><div><div class="t">월별 사용품목 · 사업소</div><h3>'+esc(r.site||'월별 발주품목')+'</h3><div class="fn">'+esc(j.out)+'</div></div>';
+    h += '<div class="actions"><button class="btn primary" id="dl"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></svg>엑셀로 받기</button></div></div>';
+    h += '<div class="mtabs"><span class="mlab">월 선택</span>'+r.sheets.map(function(n,i){ return i===0 ? '<button class="mtab" disabled title="앞 달이 없어 비교할 수 없어요">'+esc(n)+'</button>' : '<button class="mtab'+(n===r.cur?' on':'')+'" data-m="'+esc(n)+'">'+esc(n)+'</button>'; }).join('')+'<span class="mhint">'+esc(r.cur)+' · 전달('+esc(r.prev)+') 대비</span></div>';
+    h += '<div class="stats">'
+      + st('비교', r.cur+' ↔ '+r.prev, r.period||'')
+      + st('이번 달 품목', r.curCount+'개', '지난달 '+r.prevCount+'개')
+      + st('새로운 품목', r.added.length+'건', '매출 '+won(A.sum), true)
+      + st('없어진 품목', r.removed.length+'건', '지난달 매출 '+won(B.sum))
+      + st('계속 주문', (r.curCount-r.added.length)+'개', '두 달 모두 주문')
+      + st('받는 파일', '“'+r.newSheet+'”', '시트 추가 · 새 품목 노랑 표시')
+      + '</div>';
+    h += '<div class="mtitle"><h4>전달 대비 새로운 품목</h4><span class="pill new">'+r.added.length+'건</span><span>'+esc(r.prev)+'에는 없고 '+esc(r.cur)+'에 새로 주문</span></div>'+A.html;
+    h += '<div class="mtitle"><h4>전달 대비 없어진 품목</h4><span class="pill gone">'+r.removed.length+'건</span><span>'+esc(r.prev)+'에는 주문했지만 '+esc(r.cur)+'에는 없음 · 금액은 '+esc(r.prev)+' 기준</span></div>'+B.html;
+    h += '</div>';
+    $('#view').innerHTML = h;
+    $('#dl').onclick = function(){ download(j); };
+    document.querySelectorAll('.mtab[data-m]').forEach(function(b){ b.onclick=function(){ if(b.dataset.m===r.cur) return; j.target=b.dataset.m; b.classList.add('on'); run(j).then(function(){ render(); toast(j.target+' · 전달 대비로 바꿨어요'); }); }; });
+  }
   function renderEco(j){
     var r=j.res, g=r.grand, it=r.items;
     var h='<div class="sheet" id="sheet">';
