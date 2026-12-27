@@ -7,7 +7,38 @@ const won=n=>Math.round(+(+n||0).toFixed(4)).toLocaleString('ko-KR'),isMail=s=>/
 const blank=()=>({teachers:{},months:{},conf:{name:'플러스에듀',reply:'',auto:false}});
 let sel=new Set(),S=blank(),tab='pay',ym='',find='',tfind='',open_='',busy=false,undo=null;
 const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY));if(v?.months)S={...blank(),...v,conf:{...blank().conf,...v.conf}}}catch{}};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{say('저장하지 못했습니다. 브라우저의 시크릿 창이 아닌지 확인하세요.')}};
+const save=note=>{const j=JSON.stringify(S);try{localStorage.setItem(KEY,j)}catch{say('저장하지 못했습니다. 브라우저의 시크릿 창이 아닌지 확인하세요.')}const now=JSON.parse(j);if(note)log([note]);else log(diff(PREV,now));PREV=now};
+
+/* ---- 작업 기록: 저장할 때마다 바뀐 곳을 찾아 남긴다 ---- */
+const LK='edu-pay-log';let PREV=blank();
+const logs=()=>{try{const v=JSON.parse(localStorage.getItem(LK));return Array.isArray(v)?v:[]}catch{return[]}};
+function log(E){if(!E.length)return;const L=logs(),at=Date.now();
+  for(const e of E){const o=e.id&&L.slice(-30).reverse().find(x=>x.id===e.id&&at-x.at<6e5);
+    /* 한 칸을 이어서 고치면 한 줄로 모은다 */
+    if(o){o.to=e.to;o.at=at;L.splice(L.indexOf(o),1);if(o.from!==o.to)L.push(o)}else L.push({at,...e})}
+  try{localStorage.setItem(LK,JSON.stringify(L.slice(-1000)))}catch{}
+  if(tab==='adm'&&inn)draw()}
+const LB={n:'성명',rc:'시간당',rj:'잼플/영어',hj:'잼플 시간',other:'기타수수료',qc:'창의 횟수',base:'기본급',tax:'세금',memo:'비고',email:'메일 주소',phone:'전화번호',acct:'계좌번호',dept:'부서',pos:'직위',g:'구분'};
+function diff(a,b){
+  const E=[],str=v=>v==null?'':String(v),TA=a.teachers,TB=b.teachers,gone=Object.keys(TA).filter(n=>!TB[n]),came=Object.keys(TB).filter(n=>!TA[n]),ren=gone.length===1&&came.length===1&&tab==='tch';
+  if(ren)E.push({k:'수정',w:came[0],x:'선생님 성명',from:gone[0],to:came[0]});else if(tab==='tch'){came.forEach(n=>E.push({k:'수정',w:n,x:'선생님 명단에 추가'}));gone.forEach(n=>E.push({k:'수정',w:n,x:'선생님 명단에서 지움'}))}
+  for(const n in TB)if(TA[n])for(const f of['g','email','phone','acct','dept','pos'])if(str(TA[n][f])!==str(TB[n][f])&&!(f==='g'&&tab!=='tch'))E.push({k:'수정',w:n,x:LB[f],from:str(TA[n][f]),to:str(TB[n][f]),id:`t|${n}|${f}`});
+  for(const m of new Set([...Object.keys(a.months),...Object.keys(b.months)])){const A=a.months[m]?.rows||[],B=b.months[m]?.rows||[];let P;
+    if(A.length===B.length)P=B.map((r,i)=>[A[i],r]);else{P=B.map(r=>[A.find(q=>q.n===r.n),r]);for(const q of A)if(!B.some(r=>r.n===q.n))E.push({k:'수정',m,w:q.n,x:'줄 지움'})}
+    P.forEach(([p,r])=>{const w=r.n||'이름 없음';if(!p)return E.push({k:'수정',m,w,x:r.direct?'명세서 직접 쓰기 시작':'줄 추가'});
+      if(p.n!==r.n){if(!ren)E.push({k:'수정',m,w,x:'성명',from:p.n,to:r.n});return}
+      if(r.sent&&JSON.stringify(p.sent)!==JSON.stringify(r.sent))E.push({k:'메일',m,w,x:r.sent.st==='?'?`${r.sent.to} 보냈는지 확인 필요`:`${r.sent.to} 보냄 (${won(r.sent.total)}원)`});
+      const l=q=>q.lines?q.lines.map(z=>`${z.t} ${z.a}`.trim()).join(', '):'',L=l(p)!==l(r);if(L)E.push({k:'수정',m,w,x:'명세서 내역',from:l(p),to:l(r),id:`${m}|${w}|lines`});
+      for(const f of['rc','rj','hj','other','qc','base','tax','memo'])if(str(p[f])!==str(r[f])&&!(L&&r.direct&&f!=='tax'&&f!=='memo'))E.push({k:'수정',m,w,x:LB[f],from:str(p[f]),to:str(r[f]),id:`${m}|${w}|${f}`})})}
+  if(JSON.stringify(a.conf)!==JSON.stringify(b.conf))E.push({k:'수정',x:'메일 보내기 설정 바꿈'});return E}
+
+/* ---- 들어오기 비밀번호: 이 브라우저에만 저장된다 ---- */
+const AK='edu-pay-auth',DEF={s:'edu-pay',h:'52b19714a9e4e2e4c25b8de570c4ed5d10742b59dcbc7ba3633e774d8476ef90'};let inn=false;
+const auth=()=>{try{const v=JSON.parse(localStorage.getItem(AK));return v?.h?v:DEF}catch{return DEF}};
+const hash=async(p,s)=>{const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(p),'PBKDF2',false,['deriveBits']);return[...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(s),iterations:150000},k,256))].map(b=>b.toString(16).padStart(2,'0')).join('')};
+const pass=async p=>{const a=auth();return await hash(p,a.s)===a.h};
+function enter(){inn=true;try{sessionStorage.setItem('payIn',auth().h)}catch{}$('#gate').hidden=true;$('#app').hidden=false;draw()}
+function lock(){inn=false;try{sessionStorage.removeItem('payIn')}catch{}location.reload()}
 let mt;const say=t=>{const m=$('#msg');m.textContent=t;m.hidden=false;clearTimeout(mt);mt=setTimeout(()=>m.hidden=true,4500)};
 const canUndo=t=>{$('#msg').hidden=true;$('#un span').textContent=t;$('#un').hidden=false};
 
@@ -86,7 +117,7 @@ function readRoster(ws){
   const h=A[i].map(c=>String(c).replace(/\s/g,'')),n=h.findIndex(c=>/^(성명|이름|선생님)$/.test(c)),m=h.findIndex(c=>/메일|e-?mail/i.test(c)),p=h.findIndex(c=>/전화|연락|휴대/.test(c));
   return A.slice(i+1).map(r=>({n:String(r[n]).trim(),em:String(r[m]).trim(),tel:p>=0?String(r[p]).trim():''})).filter(r=>r.n)}
 async function take(files){
-  if(busy)return;busy=true;say('읽는 중');const before=JSON.stringify(S),got=new Set(),bad=[],warn=new Set();let sm=0,rs=0,diff=[],nos=0;
+  if(busy||!inn)return;busy=true;say('읽는 중');const before=JSON.stringify(S),got=new Set(),bad=[],warn=new Set();let sm=0,rs=0,diff=[],nos=0;
   try{for(const f of files){let hit=0;try{
     const wb=XLSX.read(await f.arrayBuffer(),{cellComments:true,cellFormula:true}),yr=(/20\d\d/.exec(f.name)||[ym.slice(0,4)])[0];
     for(const sn of wb.SheetNames){const ws=wb.Sheets[sn];if(!ws?.['!ref'])continue;
@@ -101,9 +132,9 @@ async function take(files){
       const q=readRoster(ws);if(q){hit++;for(const x of q){const t=teacher(x.n);if(isMail(x.em)){t.email=x.em;rs++}if(x.tel)t.phone=x.tel}}
     }}catch(e){console.error(e)}if(!hit)bad.push(f.name)}
   }finally{busy=false}
-  if(!got.size&&!rs){say(bad.length?`수당명세서 양식을 찾지 못했습니다: ${bad.join(', ')}`:'넣을 내용이 없습니다');return}
-  undo=before;save();const ks=[...got].sort();if(ks.length)ym=ks.at(-1);sel.clear();
-  canUndo([ks.length&&`${ks.length>1?`${mName(ks[0])}~${mName(ym)}`:mName(ym)} 자료를 넣었습니다`,sm&&`명세서 내역 ${sm}장`,rs&&`메일 주소 ${rs}개`,bad.length&&`읽지 못한 파일: ${bad.join(', ')}`,warn.size&&`식이 달라 차액을 기본급에 넣음: ${[...warn].slice(0,3).join(', ')}${warn.size>3?` 외 ${warn.size-3}`:''}`,nos&&`산재가 비어 있던 ${nos}명에게 0.35%를 넣었습니다`,diff.length&&`엑셀 급여액이 계산과 다름: ${diff.slice(0,3).join(', ')}${diff.length>3?` 외 ${diff.length-3}`:''}`].filter(Boolean).join(' · '));
+  if(!got.size&&!rs){log([{k:'업로드',x:files.map(f=>f.name).join(', '),to:'읽지 못함'}]);say(bad.length?`수당명세서 양식을 찾지 못했습니다: ${bad.join(', ')}`:'넣을 내용이 없습니다');return}
+  undo=before;const ks=[...got].sort();if(ks.length)ym=ks.at(-1);sel.clear();
+  const sum=[ks.length&&`${ks.length>1?`${mName(ks[0])}~${mName(ym)}`:mName(ym)} 자료를 넣었습니다`,sm&&`명세서 내역 ${sm}장`,rs&&`메일 주소 ${rs}개`,bad.length&&`읽지 못한 파일: ${bad.join(', ')}`,warn.size&&`식이 달라 차액을 기본급에 넣음: ${[...warn].slice(0,3).join(', ')}${warn.size>3?` 외 ${warn.size-3}`:''}`,nos&&`산재가 비어 있던 ${nos}명에게 0.35%를 넣었습니다`,diff.length&&`엑셀 급여액이 계산과 다름: ${diff.slice(0,3).join(', ')}${diff.length>3?` 외 ${diff.length-3}`:''}`].filter(Boolean).join(' · ');save({k:'업로드',m:ks.at(-1),ms:ks,x:files.map(f=>f.name).join(', '),to:sum});canUndo(sum);
   if(ks.length){go('stm');if(S.conf.auto){const L=payable().filter(r=>!r.sent&&isMail(mail(r.n))&&match(r));if(L.length)return deliver(ym,L);say('바로 보낼 선생님이 없습니다. 메일 주소를 확인하세요.')}sendDlg(payable())}else go('tch')}
 
 /* ---- 화면 ---- */
@@ -164,7 +195,19 @@ function drawTch(){
   $('#p_tch').innerHTML=`<div class="card"><div class="ch"><div><h3>선생님 ${all.length}명</h3><p>칸을 눌러 바로 고칩니다. 메일 주소가 없는 선생님 ${no}명. 성명과 메일 칸이 있는 엑셀을 넣으면 한 번에 채워집니다.</p></div><div class="acts"><button class="btn" data-a="tx"${all.length?'':' disabled'}>명단 엑셀 받기</button><button class="btn" data-a="bk">백업 받기</button><button class="btn" data-a="rs">백업 불러오기</button></div></div>
   <div class="bar"><input class="in" id="nn" placeholder="새 선생님 성명" aria-label="새 선생님 성명" autocomplete="off"><input class="in" id="ne" type="email" placeholder="메일 주소" aria-label="새 선생님 메일 주소" autocomplete="off"><button class="btn s pri" data-a="tadd">선생님 추가</button><i></i><input class="in" id="tfind" value="${esc(tfind)}" placeholder="선생님 찾기" aria-label="선생님 찾기" autocomplete="off"></div>
   <div class="tw"><table class="t" id="ct"><thead><tr><th>성명</th><th>구분</th><th>메일 주소</th><th>전화번호</th><th>계좌번호</th><th>부서</th><th>직위</th><th></th></tr></thead><tbody>${L.map(n=>`<tr>${c(n,'n','성명',84)}<td class="x"><select data-n="${esc(n)}" data-k="g" aria-label="${esc(n)} 구분" style="height:30px;font-size:13px;border-color:transparent;background:none">${GR.map(g=>`<option${g===S.teachers[n].g?' selected':''}>${g}</option>`).join('')}</select></td>${c(n,'email','메일 주소',200)}${c(n,'phone','전화번호',120)}${c(n,'acct','계좌번호',210)}${c(n,'dept','부서',70)}${c(n,'pos','직위',70)}<td class="x"><button class="del" data-td="${esc(n)}" aria-label="${esc(n)} 지우기">✕</button></td></tr>`).join('')||`<tr><td colspan="8" class="none">${all.length?'찾는 선생님이 없습니다.':'수당명세서를 넣으면 선생님 명단이 자동으로 채워집니다.'}</td></tr>`}</tbody></table></div></div>`}
-function draw(){for(const t of['pay','stm','tch']){$('#t_'+t).setAttribute('aria-selected',t===tab);$('#p_'+t).hidden=t!==tab}$('#names').innerHTML=Object.keys(S.teachers).map(n=>`<option value="${esc(n)}">`).join('');const w=document.querySelector(`#p_${tab} .tw`),y=w?.scrollTop||0;({pay:drawPay,stm:drawStm,tch:drawTch})[tab]();const v=document.querySelector(`#p_${tab} .tw`);if(v)v.scrollTop=y;const o=document.querySelector(`#p_${tab} .omr`),m=o?.querySelector('[aria-pressed=true]');if(m)o.scrollLeft=m.offsetLeft-o.offsetLeft-o.clientWidth/2}
+let lf='';const when=t=>{const d=new Date(t);return`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const what=e=>`${e.x}${e.k==='업로드'?(e.to?`: ${e.to}`:''):e.from!=null||e.to!=null?`: ${e.from||'빈칸'} → ${e.to||'빈칸'}`:''}`;
+function drawAdm(){
+  const L=logs().reverse(),c=k=>L.filter(e=>e.k===k).length,V=L.filter(e=>!lf||e.k===lf),last=(k,m)=>{const e=L.find(e=>e.k===k&&(e.m===m||e.ms?.includes(m)));return e?when(e.at):'-'},M=Object.keys(S.months).filter(k=>rows(k).length).sort().reverse(),tag={업로드:'ok',수정:'',메일:'ok',접속:'no'};
+  $('#p_adm').innerHTML=`<div class="card" style="margin-bottom:0"><div class="ch"><div><h3>월별 현황</h3><p>월을 누르면 그 달 수당명세서로 갑니다.</p></div></div><div class="tw"><table class="t"><thead><tr><th>월</th><th class="n">명세서</th><th class="n">수당 합계</th><th class="n">급여액 합계</th><th class="n">보낸 메일</th><th>마지막 업로드</th><th>마지막 수정</th></tr></thead><tbody>${M.map(k=>{const A=payable(k),s=f=>won(A.reduce((t,r)=>t+f(r),0));return`<tr><td><button class="lk" data-gm="${k}">${yName(k)}</button></td><td class="n">${A.length}장</td><td class="n">${s(pay)}</td><td class="n net">${s(net)}</td><td class="n">${A.filter(r=>r.sent&&r.sent.st!=='?').length} / ${A.length}</td><td>${last('업로드',k)}</td><td>${last('수정',k)}</td></tr>`}).join('')||'<tr><td colspan="7" class="none">아직 넣은 자료가 없습니다.</td></tr>'}</tbody></table></div></div>
+  <div class="card" style="margin-bottom:0"><div class="ch"><div><h3>업로드 · 수정 현황</h3><p>이 컴퓨터에서 한 작업이 자동으로 남습니다. 최근 1,000개까지 보관합니다.</p></div><div class="acts"><button class="btn" data-a="lx"${L.length?'':' disabled'}>기록 엑셀 받기</button></div></div>
+  <div class="stats" style="grid-template-columns:repeat(4,1fr)"><div class="stat hl"><span>업로드</span><b>${c('업로드')}번</b></div><div class="stat hl"><span>수정</span><b>${c('수정')}번</b></div><div class="stat"><span>메일</span><b>${c('메일')}통</b></div><div class="stat"><span>마지막 작업</span><b>${L[0]?when(L[0].at).slice(5):'-'}</b></div></div>
+  <div class="bar">${['','업로드','수정','메일','접속'].map(k=>`<button type="button" class="day" data-lf="${k}" aria-pressed="${k===lf}">${k||'전체'} ${k?c(k):L.length}</button>`).join('')}</div>
+  <div class="tw" style="max-height:56vh"><table class="t"><thead><tr><th style="width:150px">시각</th><th style="width:80px">작업</th><th style="width:70px">월</th><th style="width:100px">선생님</th><th>내용</th></tr></thead><tbody>${V.map(e=>`<tr><td>${when(e.at)}</td><td><span class="tag ${tag[e.k]??''}">${esc(e.k)}</span></td><td>${e.m?mName(e.m):''}</td><td>${esc(e.w)}</td><td style="white-space:normal;overflow-wrap:anywhere;line-height:1.4;padding-block:7px">${esc(what(e))}</td></tr>`).join('')||'<tr><td colspan="5" class="none">아직 기록이 없습니다.</td></tr>'}</tbody></table></div></div>
+  <div class="card"><div class="ch"><div><h3>비밀번호 바꾸기</h3><p>이 컴퓨터에서 들어올 때 쓰는 비밀번호입니다. 다른 컴퓨터는 거기서 따로 바꿔야 합니다.</p></div><div class="acts"><button class="btn" data-a="lock">잠그고 나가기</button></div></div><form class="bar" id="pwf" style="border:0;padding-block:16px"><input class="in" type="password" name="a" placeholder="지금 비밀번호" aria-label="지금 비밀번호" autocomplete="current-password" required><input class="in" type="password" name="n" placeholder="새 비밀번호 (4자 이상)" aria-label="새 비밀번호" autocomplete="new-password" minlength="4" required><input class="in" type="password" name="c" placeholder="새 비밀번호 한 번 더" aria-label="새 비밀번호 한 번 더" autocomplete="new-password" required><button class="btn pri s" style="min-height:36px">바꾸기</button></form></div>`;
+  $('#pwf').onsubmit=async e=>{e.preventDefault();const f=e.target,a=f.a.value,n=f.n.value;if(n!==f.c.value)return say('새 비밀번호 두 칸이 서로 다릅니다');if(!await pass(a))return say('지금 비밀번호가 맞지 않습니다');
+    const s=crypto.randomUUID(),h=await hash(n,s);try{localStorage.setItem(AK,JSON.stringify({s,h}));sessionStorage.setItem('payIn',h)}catch{return say('저장하지 못했습니다')}log([{k:'수정',x:'비밀번호 바꿈'}]);draw();say('비밀번호를 바꿨습니다. 다음부터 새 비밀번호로 들어오세요')}}
+function draw(){if(!inn)return;$('#drop').hidden=tab==='adm';for(const t of['pay','stm','tch','adm']){$('#t_'+t).setAttribute('aria-selected',t===tab);$('#p_'+t).hidden=t!==tab}$('#names').innerHTML=Object.keys(S.teachers).map(n=>`<option value="${esc(n)}">`).join('');const w=document.querySelector(`#p_${tab} .tw`),y=w?.scrollTop||0;({pay:drawPay,stm:drawStm,tch:drawTch,adm:drawAdm})[tab]();const v=document.querySelector(`#p_${tab} .tw`);if(v)v.scrollTop=y;const o=document.querySelector(`#p_${tab} .omr`),m=o?.querySelector('[aria-pressed=true]');if(m)o.scrollLeft=m.offsetLeft-o.offsetLeft-o.clientWidth/2}
 const go=t=>{tab=t;try{sessionStorage.setItem('payTab',t)}catch{}draw()};
 
 /* ---- 명세서 한 장 ---- */
@@ -259,9 +302,9 @@ function newDlg(){
 function confDlg(){show(`<form><h3>보내는 사람 설정</h3><p>메일은 거래명세서 사이트와 같은 구글 계정으로 나갑니다.</p><label class="fl">받는 분에게 보일 이름<input class="in" name="n" value="${esc(S.conf.name)}"></label><label class="fl">답장 받을 주소 (선택)<input class="in" type="email" name="r" value="${esc(S.conf.reply)}"></label><div class="ba"><button type="button" class="btn" name="c">취소</button><button class="btn pri">저장</button></div></form>`);const f=dg.querySelector('form');dg.onclose=null;f.c.onclick=()=>dg.close();f.onsubmit=e=>{e.preventDefault();S.conf.name=f.n.value.trim();S.conf.reply=f.r.value.trim();save();dg.close();say('저장했습니다')}}
 
 /* ---- 누르기 ---- */
-const mark=t=>{undo=JSON.stringify(S);return()=>{save();draw();canUndo(t)}};
+const mark=t=>{undo=JSON.stringify(S);const m=ym;return()=>{save({k:'수정',m,x:t});draw();canUndo(t)}};
 const one=()=>rows().find(r=>r.n===open_),wrap=async f=>{try{say('만드는 중');await f();$('#msg').hidden=true}catch(e){say(e.message||'만들지 못했습니다')}};
-const ACT={sms,xl:()=>wrap(async()=>down(await bookPay(ym),`${yName(ym)} 특별활동 수당명세서.xlsx`)),stm:()=>go('stm'),
+const ACT={lock,lx:()=>wrap(async()=>{const X=await excel(),wb=new X.Workbook(),ws=wb.addWorksheet('작업 기록');ws.columns=[18,10,14,12,90].map(width=>({width}));ws.addRow(['시각','작업','월','선생님','내용']).font={bold:true};for(const e of logs().reverse())ws.addRow([when(e.at),e.k,e.m?yName(e.m):'',e.w||'',what(e)]);down(new Uint8Array(await wb.xlsx.writeBuffer()),'작업 기록.xlsx')}),sms,xl:()=>wrap(async()=>down(await bookPay(ym),`${yName(ym)} 특별활동 수당명세서.xlsx`)),stm:()=>go('stm'),
   prev(){const d=mark(`${mName(prevKey())} 명단을 불러왔습니다. 시간과 횟수를 적으세요`);S.months[ym]={rows:rows(prevKey()).map(({lines,sent,direct,...r})=>({...r,hj:'',qc:'',other:''}))};d()},
   clr(){const d=mark(`${mName(ym)} 자료를 지웠습니다`);delete S.months[ym];d()},
   pall:()=>print_(chosen()),xall:()=>wrap(async()=>down(await bookStm(chosen(),ym),`${yName(ym)} 수수료명세서${sel.size?` ${sel.size}명`:' 전체'}.xlsx`)),send:()=>sendDlg(chosen(),sel.size>0),pick(){sel=new Set(payable().filter(r=>!r.sent&&pay(r)>0).map(r=>r.n));draw();if(!sel.size)say('안 보낸 선생님이 없습니다')},unpick(){sel.clear();draw()},conf:confDlg,
@@ -273,11 +316,11 @@ const ACT={sms,xl:()=>wrap(async()=>down(await bookPay(ym),`${yName(ym)} 특별�
   tadd(){const n=$('#nn').value.trim(),e=$('#ne').value.trim();if(!n)return say('성명을 적으세요');if(S.teachers[n])return say('이미 있는 이름입니다');if(e&&!isMail(e))return say('메일 주소를 확인하세요');teacher(n).email=e;save();draw();say(`${n} 선생님을 추가했습니다`)}};
 document.addEventListener('click',e=>{
   if(e.target.id==='bg')return ACT.cl();const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-  if(b.id.startsWith('t_'))go(b.id.slice(2));else if(d.a)ACT[d.a]();else if(d.more){extra[d.more]=(extra[d.more]||0)+5;draw()}else if(d.m){ym=d.m;sel.clear();extra={};draw()}else if(d.y){sel.clear();extra={};ym=Object.keys(S.months).filter(k=>k.startsWith(d.y)&&rows(k).length).sort().at(-1)||d.y+ym.slice(4);draw()}
+  if(b.id.startsWith('t_'))go(b.id.slice(2));else if(d.a)ACT[d.a]();else if(d.lf!=null){lf=d.lf;draw()}else if(d.gm){ym=d.gm;sel.clear();extra={};go('pay')}else if(d.more){extra[d.more]=(extra[d.more]||0)+5;draw()}else if(d.m){ym=d.m;sel.clear();extra={};draw()}else if(d.y){sel.clear();extra={};ym=Object.keys(S.months).filter(k=>k.startsWith(d.y)&&rows(k).length).sort().at(-1)||d.y+ym.slice(4);draw()}
   else if(d.o){open_=d.o;drawDlg()}else if(d.s){const de=$('#de');if(de&&!$('#bg').hidden)teacher(d.s).email=de.value.trim(),save();const r=rows().find(r=>r.n===d.s);if(!pay(r))return say('금액을 먼저 적으세요');if(!match(r))return say('내역 합계를 먼저 맞춰 주세요');sendDlg([r])}
   else if(d.del){const r=rows()[d.del],f=mark(`${r.n||'빈'} 줄을 지웠습니다`);rows().splice(d.del,1);f()}
   else if(d.td){const f=mark(`${d.td} 선생님을 명단에서 지웠습니다`);delete S.teachers[d.td];f()}
-  else if(b.id==='ub'){if(undo){S={...blank(),...JSON.parse(undo)};undo=null;save();if(dg.open)dg.close();draw()}$('#un').hidden=true}else if(b.id==='uc')$('#un').hidden=true});
+  else if(b.id==='ub'){if(undo){S={...blank(),...JSON.parse(undo)};undo=null;save({k:'수정',x:'되돌리기'});if(dg.open)dg.close();draw()}$('#un').hidden=true}else if(b.id==='uc')$('#un').hidden=true});
 document.addEventListener('change',e=>{const x=e.target,d=x.dataset;
   if(x.id==='f1'){const f=[...x.files];x.value='';if(f.length)take(f);return}
   if(x.id==='auto'){S.conf.auto=x.checked;save();return say(x.checked?'이제 엑셀을 넣으면 가장 최근 달 명세서가 바로 나갑니다. 이미 보낸 선생님은 빼고 보냅니다.':'보내기 전에 목록을 먼저 보여 줍니다')}
@@ -313,8 +356,15 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dg.open&&open_)ret
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const l=e.key==='ArrowLeft',all=x.selectionStart===0&&x.selectionEnd===x.value.length;if(!all&&(x.selectionStart!==x.selectionEnd||x.selectionStart!==(l?0:x.value.length)))return;const B=[...x.closest('tr').querySelectorAll('input:not([type=checkbox])')],y=B[B.indexOf(x)+(l?-1:1)];if(y){e.preventDefault();y.focus();y.select()}return}
   if(!['Enter','ArrowDown','ArrowUp'].includes(e.key)||(x.dataset.f==='n'&&e.key!=='Enter'))return;e.preventDefault();const A=[...document.querySelectorAll(`#pt [data-f="${x.dataset.f}"]`)],y=A[A.indexOf(x)+(e.key==='ArrowUp'?-1:1)];if(y){y.focus();y.select?.()}else x.blur()});
 document.addEventListener('paste',e=>{const x=e.target,t=e.clipboardData?.getData('text/plain')||'';if(!x.closest?.('#pt')||!x.dataset.f||!/[\t\n]/.test(t.replace(/\r?\n$/,'')))return;e.preventDefault();x.value=x.defaultValue;paste(x.closest('tr'),x.dataset.f,t)});
+/* 엑셀처럼 칸을 처음 누르면 통째로 골라져서, 적으면 새 값으로 바뀐다 */
+let first=null;document.addEventListener('pointerdown',e=>{first=e.target.closest?.('#pt input')&&e.target!==document.activeElement?e.target:null});document.addEventListener('click',e=>{if(first&&e.target===first&&first.selectionStart===first.selectionEnd)first.select();first=null});
 let dd=0;addEventListener('dragenter',e=>{if(e.dataTransfer?.types.includes('Files')){dd++;document.body.classList.add('fdrop')}});addEventListener('dragleave',()=>{if(--dd<=0){dd=0;document.body.classList.remove('fdrop')}});addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();dd=0;document.body.classList.remove('fdrop');const f=[...e.dataTransfer.files];if(f.length)take(f)});
-addEventListener('storage',e=>{if(e.key===KEY&&!busy){load();draw()}});
-load();{const d=new Date();ym=Object.keys(S.months).filter(k=>rows(k).length).sort().at(-1)||`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
-try{tab=['pay','stm','tch'].includes(sessionStorage.getItem('payTab'))?sessionStorage.getItem('payTab'):'pay'}catch{}draw();
+addEventListener('storage',e=>{if(e.key===AK&&inn)return lock();if(e.key===KEY&&!busy){load();PREV=JSON.parse(JSON.stringify(S));draw()}else if(e.key===LK&&tab==='adm')draw()});
+load();PREV=JSON.parse(JSON.stringify(S));{const d=new Date();ym=Object.keys(S.months).filter(k=>rows(k).length).sort().at(-1)||`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
+try{tab=['pay','stm','tch','adm'].includes(sessionStorage.getItem('payTab'))?sessionStorage.getItem('payTab'):'pay'}catch{}
+{const f=$('#gate form'),m=$('#gate .e');let bad=0,until=0;
+  f.onsubmit=async e=>{e.preventDefault();const left=Math.ceil((until-Date.now())/1000);if(left>0){m.textContent=`여러 번 틀렸습니다. ${left}초 뒤에 다시 해 주세요.`;return}
+    f.b.disabled=true;const ok=await pass(f.p.value);f.b.disabled=false;f.p.value='';if(ok){log([{k:'접속',x:'들어옴'}]);m.textContent='';return enter()}
+    log([{k:'접속',x:'비밀번호 틀림'}]);if(++bad>=5){bad=0;until=Date.now()+6e4}m.textContent='비밀번호가 맞지 않습니다.';f.p.focus()};
+  let s='';try{s=sessionStorage.getItem('payIn')}catch{}if(s===auth().h)enter();else{$('#gate').hidden=false;f.p.focus()}}
