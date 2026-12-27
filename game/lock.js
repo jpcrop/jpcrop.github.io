@@ -1,6 +1,6 @@
 /* 천재 잠금: 비밀번호로 푼 열쇠로 서명한 잠금만 모두의 화면에서 통해요. 비밀번호는 이 파일에 없어요 */
 (()=>{
-const PUB={"kty":"EC","crv":"P-256","x":"qaMHcX63vtX1SBeWK9N7DWYyXFbNua8nFuBrDoeNzgc","y":"2bT2Ma9pzqb9Y0fVfwlDchkCYpPEEvV8OKN8n57ikGk"},BOX={"salt":"ngMXPmHuGz+tuPvq9/KPVw==","iv":"49j3LIl+KH3JGh/N","it":1000000,"d":"QF/oEsd4Lzxp6/JJFEvrwr5763doIZKfg9FlqzA2Dl75U9o0dWX0q5iMN3SLWiXSSNh2Qt3D1p6IQ1xgzrurvZKkMbYWj8havAvKH3ZsXVn3K/df+Gifrl08GQOtN5oCJfuIQmniOv7n5Nd1RyNkJquH24O1QeHbCBnmba87S4Bq+ct3wJnrbV07ptbq5xo+wcvp/9+bnyp4Dw=="},WEEK=7*864e5,E=new TextEncoder(),$=i=>document.getElementById(i),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const PUB={"kty":"EC","crv":"P-256","x":"rwXw_GwBZZ6DejEaArlSfRV06nLz56f9FPwSnIJ_Lr8","y":"V9Bl5RTBvnChUbEiNJH9VBuOEqN4b2SELbyJO0Gj7uY"},BOX={"salt":"a6YKLVIe4ET+iRgldok+PQ==","iv":"pakiUa5E9+5hLd6s","it":1000000,"d":"srx7aGUzsX4tY5ECL7Im09ENnct2fJr/jutCpJ0BczNW8fYxfir6nxvlQtcSCkCiN0xJzlDydlirJE3NSSKo4/jkytmMNL40V8KAB9FO3dSEjIwRLY9xlUi2yzrcAOU+FVO2He4CSk5VSfJQ7tv31qINLhByavEgNcjBZsLUSb3FlDGR2gv+LC4mWVrvTyJ4hqi9bu5x7YNyQw=="},WEEK=7*864e5,E=new TextEncoder(),$=i=>document.getElementById(i),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 const pk=crypto.subtle.importKey("jwk",PUB,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]),alg={name:"ECDSA",hash:"SHA-256"},now=()=>Date.now()+(window.__skew||0),txt=k=>E.encode("lock|"+(k.on?1:0)+"|"+k.t);
 let sk=null,busy=false,after=null;
 const L=window.__lk={on:false,master:false,cur:null,
