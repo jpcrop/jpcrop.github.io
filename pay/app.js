@@ -22,7 +22,7 @@ function calc(x){
   const v=e();return i===s.length&&isFinite(v)?v:NaN}
 const N=x=>calc(x)||0;
 const pay=r=>N(r.base)+N(r.rj)*N(r.hj)+N(r.rc)*N(r.qc)+N(r.other);
-const fixed=r=>r.tax!==''&&r.tax!=null,taxOf=r=>fixed(r)?N(r.tax):pay(r)*TAX,sanOf=r=>r.san?pay(r)*SAN:0,net=r=>pay(r)-taxOf(r)-sanOf(r);
+const fixed=r=>r.tax!==''&&r.tax!=null,taxOf=r=>fixed(r)?N(r.tax):pay(r)*TAX,sanOf=r=>pay(r)*SAN,net=r=>pay(r)-taxOf(r)-sanOf(r);
 const fmt=x=>{if(x===''||x==null)return'';return typeof x==='number'||/^\d+(\.\d+)?$/.test(x)?(+x).toLocaleString('ko-KR',{maximumFractionDigits:4}):x};
 const clean=v=>{const s=v.trim();if(!s)return'';const p=s.replace(/,/g,'');return/^\d+(\.\d+)?$/.test(p)?+p:s};
 /* 명세서에 들어갈 줄: 직접 적은 것이 없으면 수당명세서 숫자로 만든다 */
@@ -58,7 +58,7 @@ function readList(ws,k){
     /* 수당 칸 없이 기타수수료만 적은 줄도 있다 */
     const only=!(typeof M?.v==='number'),J=at(r,C.j);if(only&&!(typeof J?.v==='number'&&J.v>0&&at(r,C.net)?.v>0))continue;
     const v=c=>{const x=at(r,c);return typeof x?.v==='number'?x.v:''},ex=c=>{const x=at(r,c);if(typeof x?.v!=='number')return'';const f=(x.f||'').replace(/\s/g,'');return f&&/^[\d.+*\-/()]+$/.test(f)&&f.includes('*')?f:x.v};
-    const o={n,g,base:'',rj:v(C.g),hj:v(C.i),rc:v(C.f),qc:v(C.k),other:ex(C.j),san:!!v(C.san),tax:'',memo:''};
+    const o={n,g,base:'',rj:v(C.g),hj:v(C.i),rc:v(C.f),qc:v(C.k),other:ex(C.j),tax:'',memo:''};
     /* 수당 식이 줄마다 달라서 식에 실제로 쓰인 칸만 남긴다 */
     if(only){o.hj=o.qc=''}else if(M.f){const terms=M.f.replace(/[\s$=]/g,'').split('+'),ref=c=>L(c)+(r+1),has=(x,y)=>terms.some(t=>{const p=t.split('*');return p.length===2&&p.includes(ref(x))&&p.includes(ref(y))});
       if(!has(C.g,C.i))o.hj='';if(has(C.g,C.k)){o.rc=o.rj;o.rj='';o.hj=''}else if(!has(C.f,C.k))o.qc='';
@@ -71,7 +71,7 @@ function readList(ws,k){
     /* 주민번호 칸은 읽지 않고, 다른 칸에 섞여 있어도 지운다 */
     o.memo=notes.filter(Boolean).join(' / ').replace(/\s*\n\s*/g,' ').replace(/\d{6}[- ]?[1-8]\d{6}/g,'').slice(0,200);
     let nn=n,i=2;while(out.some(x=>x.r.n===nn))nn=`${n} (${i++})`;o.n=nn;
-    out.push({r:o,tel:/^[\d\-\s]{9,}$/.test(tel)?tel:'',ac:T(at(r,C.ac)),em:C.em>=0?T(at(r,C.em)):'',file:net(o)-(at(r,C.net)?.v??net(o))});
+    out.push({r:o,tel:/^[\d\-\s]{9,}$/.test(tel)?tel:'',ac:T(at(r,C.ac)),em:C.em>=0?T(at(r,C.em)):'',nos:!v(C.san)&&pay(o)>0,file:net(o)+(v(C.san)?0:sanOf(o))-(at(r,C.net)?.v??net(o))});
   }
   return{k,out,warn}}
 function readStm(ws){
@@ -86,24 +86,24 @@ function readRoster(ws){
   const h=A[i].map(c=>String(c).replace(/\s/g,'')),n=h.findIndex(c=>/^(성명|이름|선생님)$/.test(c)),m=h.findIndex(c=>/메일|e-?mail/i.test(c)),p=h.findIndex(c=>/전화|연락|휴대/.test(c));
   return A.slice(i+1).map(r=>({n:String(r[n]).trim(),em:String(r[m]).trim(),tel:p>=0?String(r[p]).trim():''})).filter(r=>r.n)}
 async function take(files){
-  if(busy)return;busy=true;say('읽는 중');const before=JSON.stringify(S),got=new Set(),bad=[],warn=new Set();let sm=0,rs=0,diff=[];
+  if(busy)return;busy=true;say('읽는 중');const before=JSON.stringify(S),got=new Set(),bad=[],warn=new Set();let sm=0,rs=0,diff=[],nos=0;
   try{for(const f of files){let hit=0;try{
     const wb=XLSX.read(await f.arrayBuffer(),{cellComments:true,cellFormula:true}),yr=(/20\d\d/.exec(f.name)||[ym.slice(0,4)])[0];
     for(const sn of wb.SheetNames){const ws=wb.Sheets[sn];if(!ws?.['!ref'])continue;
       const mm=/(\d{1,2})\s*월/.exec(sn)||/(\d{1,2})\s*월/.exec(T(ws.B1)+T(ws.B5)+T(ws.A1)),k=mm&&+mm[1]>=1&&+mm[1]<=12?`${yr}-${mm[1].padStart(2,'0')}`:ym;
       const l=readList(ws,k);
-      if(l){hit++;if(!l.out.length)continue;const old=Object.fromEntries(rows(k).map(r=>[r.n,r]));
-        S.months[k]={rows:l.out.map(({r,tel,ac,em,file})=>{const t=teacher(r.n);t.g=r.g;if(tel)t.phone=tel;if(ac)t.acct=ac;if(isMail(em))t.email=em;if(Math.abs(file)>=1)diff.push(`${mName(k)} ${r.n}`);const o=old[r.n];if(o?.lines)r.lines=o.lines;if(o?.sent)r.sent=o.sent;return r}).concat(rows(k).filter(o=>o.direct&&!l.out.some(x=>x.r.n===o.n)))};
+      if(l){hit++;if(!l.out.length)continue;const last=k;if(!got.size||k>[...got].sort().at(-1))nos=0;else if(k<[...got].sort().at(-1))l.out.forEach(x=>x.nos=false);const old=Object.fromEntries(rows(k).map(r=>[r.n,r]));
+        S.months[k]={rows:l.out.map(({r,tel,ac,em,nos:z,file})=>{if(z&&k===last)nos++;const t=teacher(r.n);t.g=r.g;if(tel)t.phone=tel;if(ac)t.acct=ac;if(isMail(em))t.email=em;if(Math.abs(file)>=1)diff.push(`${mName(k)} ${r.n}`);const o=old[r.n];if(o?.lines)r.lines=o.lines;if(o?.sent)r.sent=o.sent;return r}).concat(rows(k).filter(o=>o.direct&&!l.out.some(x=>x.r.n===o.n)))};
         l.warn.forEach(n=>warn.add(`${mName(k)} ${n}`));got.add(k);continue}
       const s=readStm(ws);
       if(s){hit++;if(!s.n)continue;const v=s.lines.reduce((t,x)=>t+N(x.a),0);if(!v)continue;const t=teacher(s.n);if(s.dept)t.dept=s.dept;if(s.pos)t.pos=s.pos;
-        const M=S.months[k]||(S.months[k]={rows:[]});let r=M.rows.find(r=>r.n===s.n);if(!r)M.rows.push(r={n:s.n,g:t.g,base:'',rj:'',hj:'',rc:'',qc:'',other:v,san:true,tax:'',memo:'',direct:true});r.lines=s.lines;sync(r);sm++;got.add(k);continue}
+        const M=S.months[k]||(S.months[k]={rows:[]});let r=M.rows.find(r=>r.n===s.n);if(!r)M.rows.push(r={n:s.n,g:t.g,base:'',rj:'',hj:'',rc:'',qc:'',other:v,tax:'',memo:'',direct:true});r.lines=s.lines;sync(r);sm++;got.add(k);continue}
       const q=readRoster(ws);if(q){hit++;for(const x of q){const t=teacher(x.n);if(isMail(x.em)){t.email=x.em;rs++}if(x.tel)t.phone=x.tel}}
     }}catch(e){console.error(e)}if(!hit)bad.push(f.name)}
   }finally{busy=false}
   if(!got.size&&!rs){say(bad.length?`수당명세서 양식을 찾지 못했습니다: ${bad.join(', ')}`:'넣을 내용이 없습니다');return}
   undo=before;save();const ks=[...got].sort();if(ks.length)ym=ks.at(-1);sel.clear();
-  canUndo([ks.length&&`${ks.length>1?`${mName(ks[0])}~${mName(ym)}`:mName(ym)} 자료를 넣었습니다`,sm&&`명세서 내역 ${sm}장`,rs&&`메일 주소 ${rs}개`,bad.length&&`읽지 못한 파일: ${bad.join(', ')}`,warn.size&&`식이 달라 차액을 기본급에 넣음: ${[...warn].slice(0,3).join(', ')}${warn.size>3?` 외 ${warn.size-3}`:''}`,diff.length&&`엑셀 급여액이 계산과 다름: ${diff.slice(0,3).join(', ')}${diff.length>3?` 외 ${diff.length-3}`:''}`].filter(Boolean).join(' · '));
+  canUndo([ks.length&&`${ks.length>1?`${mName(ks[0])}~${mName(ym)}`:mName(ym)} 자료를 넣었습니다`,sm&&`명세서 내역 ${sm}장`,rs&&`메일 주소 ${rs}개`,bad.length&&`읽지 못한 파일: ${bad.join(', ')}`,warn.size&&`식이 달라 차액을 기본급에 넣음: ${[...warn].slice(0,3).join(', ')}${warn.size>3?` 외 ${warn.size-3}`:''}`,nos&&`산재가 비어 있던 ${nos}명에게 0.35%를 넣었습니다`,diff.length&&`엑셀 급여액이 계산과 다름: ${diff.slice(0,3).join(', ')}${diff.length>3?` 외 ${diff.length-3}`:''}`].filter(Boolean).join(' · '));
   if(ks.length){go('stm');if(S.conf.auto){const L=payable().filter(r=>!r.sent&&isMail(mail(r.n))&&match(r));if(L.length)return deliver(ym,L);say('바로 보낼 선생님이 없습니다. 메일 주소를 확인하세요.')}sendDlg(payable())}else go('tch')}
 
 /* ---- 화면 ---- */
@@ -117,17 +117,21 @@ function drawPay(){
   const R=rows(),p=prevKey();let i=0,b='';
   const cell=(r,[f,l,w,n])=>{const t=f==='phone'||f==='acct',v=!r?'':t?(S.teachers[r.n]?.[f]||''):n?fmt(r[f]):r[f];return`<td${n?' class="n"':''}><input data-f="${f}"${f==='n'?' list="names"':''} value="${esc(v)}" title="${esc(v)}"${n&&r&&isNaN(calc(r[f]))?' class="bad"':''} aria-label="${esc(r?.n||'빈 줄')} ${l.replace('<br>',' ')}" autocomplete="off" style="min-width:${w}px"></td>`};
   for(const g of GR){const L=R.map((r,x)=>[r,x]).filter(([r])=>r.g===g);b+=`<tr class="gr"><td class="k"></td><td>${g}${L.length?` ${L.length}명`:''}</td><td colspan="14"><button type="button" class="lk" data-more="${g}">+ 줄 추가</button></td></tr>`;
-    for(const[r,x]of L)b+=`<tr data-i="${x}" data-g="${g}"><td class="k">${++i}</td>${COL.map(c=>cell(r,c)).join('')}<td class="n sum" data-c="pay"></td><td class="c"><input type="checkbox" data-f="san" aria-label="${esc(r.n)} 산재 0.35% 공제" title="산재 0.35% 공제"${r.san?' checked':''}><span data-c="san"></span></td><td class="n"><input data-f="tax" value="${esc(fmt(r.tax))}" aria-label="${esc(r.n)} 3.3%" autocomplete="off" style="min-width:78px"></td><td class="n net" data-c="net"></td><td><input data-f="memo" value="${esc(r.memo)}" title="${esc(r.memo)}" aria-label="${esc(r.n)} 비고" autocomplete="off" style="min-width:170px"></td><td class="c"><button type="button" class="del" data-del="${x}" aria-label="${esc(r.n)} 줄 지우기">✕</button></td></tr>`;
+    for(const[r,x]of L)b+=`<tr data-i="${x}" data-g="${g}"><td class="k">${++i}</td>${COL.map(c=>cell(r,c)).join('')}<td class="n sum" data-c="pay"></td><td class="n" data-c="san" style="color:var(--ink3)"></td><td class="n"><input data-f="tax" value="${esc(fmt(r.tax))}" aria-label="${esc(r.n)} 3.3%" autocomplete="off" style="min-width:78px"></td><td class="n net" data-c="net"></td><td><input data-f="memo" value="${esc(r.memo)}" title="${esc(r.memo)}" aria-label="${esc(r.n)} 비고" autocomplete="off" style="min-width:170px"></td><td class="c"><button type="button" class="del" data-del="${x}" aria-label="${esc(r.n)} 줄 지우기">✕</button></td></tr>`;
     for(let j=0;j<blanks(g,L.length);j++)b+=`<tr class="bl" data-b="${j}" data-g="${g}"><td class="k"></td>${COL.map(c=>cell(null,c)).join('')}<td class="sum"></td><td></td><td></td><td></td><td><input data-f="memo" aria-label="빈 줄 비고" autocomplete="off" style="min-width:170px"></td><td></td></tr>`}
-  $('#p_pay').innerHTML=`<div class="card"><div class="ch"><div><h3>${yName(ym)} 수당명세서</h3><p>아래 양식의 빈칸에 바로 적으세요. 엑셀에서 복사해 붙여넣어도 되고, 22500*12+30000*4 처럼 식으로 적어도 됩니다.</p></div><div class="acts"><button class="btn" data-a="xl"${R.length?'':' disabled'}>엑셀 받기</button><button class="btn pri" data-a="stm"${R.length?'':' disabled'}>수수료명세서 보기</button></div></div>${months()}
+  $('#p_pay').innerHTML=`<div class="card"><div class="ch"><div><h3>${yName(ym)} 수당명세서</h3><p>성명을 적으면 전화, 계좌, 단가, 비고가 자동으로 채워집니다. 시간과 횟수만 적으세요. 엑셀에서 복사해 붙여넣어도 되고, 22500*12+30000*4 처럼 식으로 적어도 됩니다.</p></div><div class="acts"><button class="btn" data-a="xl"${R.length?'':' disabled'}>엑셀 받기</button><button class="btn pri" data-a="stm"${R.length?'':' disabled'}>수수료명세서 보기</button></div></div>${months()}
   ${p&&!R.length||R.length?`<div class="bar">${p&&!R.length?`<button class="btn s" data-a="prev">${mName(p)} 명단 불러오기</button><p>선생님과 단가를 그대로 가져오고 시간과 횟수만 비웁니다.</p>`:'<p>엔터와 화살표로 칸을 옮깁니다. 적는 대로 저장됩니다.</p>'}<i></i>${R.length?`<button class="btn s red" data-a="clr">${mName(ym)} 지우기</button>`:''}</div>`:''}
   <div class="tw"><table id="pt"><thead><tr><th class="k">분류</th>${COL.map(c=>`<th>${c[1]}</th>`).join('')}<th style="min-width:92px">수당</th><th style="min-width:82px">산재0.35%</th><th style="min-width:82px">3.3%</th><th style="min-width:92px">급여액</th><th>비고 (메일에 안 들어감)</th><th></th></tr></thead><tbody>${b}</tbody><tfoot><tr><td></td><td>합계</td><td colspan="8"></td><td class="n" id="sp"></td><td class="n" id="ss"></td><td class="n" id="sx"></td><td class="n" id="sn"></td><td colspan="2"></td></tr></tfoot></table></div></div>`;
   sums()}
 /* 다시 그려도 옮겨 간 칸에 그대로 머문다 */
 const redraw=()=>setTimeout(()=>{const x=document.activeElement,tr=x?.closest?.('#pt tr'),T=()=>[...document.querySelectorAll('#pt tbody tr')],at=tr?T().indexOf(tr):-1,f=x?.dataset?.f,made=tr?.dataset.made,typed=x&&x.type!=='checkbox'&&x.value!==x.defaultValue?x.value:null;draw();if(at<0||!f)return;const y=(made!=null?document.querySelector(`#pt tr[data-i="${made}"]`):T()[at])?.querySelector(`[data-f=${f}]`);if(y){y.focus({preventScroll:true});if(typed!=null)y.value=typed;else if(y.type!=='checkbox')y.select()}});
-const fresh=g=>({n:'',g,base:'',rj:'',hj:'',rc:'',qc:'',other:'',san:g!=='직원',tax:'',memo:''});
-/* 이름을 적으면 지난달 단가를 채운다 */
-const rates=r=>{if(pay(r)||r.rc!==''||r.rj!=='')return;const p=Object.keys(S.months).filter(k=>k<ym).sort().reverse().map(k=>rows(k).find(q=>q.n===r.n)).find(Boolean);if(p&&!p.direct)Object.assign(r,{rj:p.rj,rc:p.rc,base:p.base,san:p.san,tax:p.tax});else if(!p&&r.g==='강사')Object.assign(r,{rc:30000,rj:45000})};
+const fresh=g=>({n:'',g,base:'',rj:'',hj:'',rc:'',qc:'',other:'',tax:'',memo:''});
+/* 이름을 적으면 그 선생님의 단가, 기본급, 세금, 비고가 따라온다. 전화와 계좌는 명단에서 바로 나온다. 시간과 횟수는 건드리지 않는다 */
+const follow=(r,was)=>{
+  if(was){delete r.sent;if(!r.direct)delete r.lines}if(r.direct)return;
+  const K=Object.keys(S.months).filter(k=>k!==ym).sort(),p=[...K.filter(k=>k<ym).reverse(),...K.filter(k=>k>ym)].map(k=>rows(k).find(q=>q.n===r.n&&!q.direct)).find(Boolean);
+  if(p){for(const f of['rc','rj','base','tax'])if(was||r[f]===''||r[f]==null)r[f]=p[f]??'';if(was||!r.memo)r.memo=p.memo||''}
+  else if(!was&&r.g==='강사'&&r.rc===''&&r.rj==='')Object.assign(r,{rc:30000,rj:45000})};
 const PC=['n',0,'phone','acct','rc','rj',0,'hj','other','qc','base','pay','san','tax','net','memo'];
 /* 엑셀에서 복사한 칸 붙여넣기. 주민번호 칸은 버린다 */
 function paste(tr,f,txt){
@@ -139,9 +143,9 @@ function paste(tr,f,txt){
     for(const k of['rc','rj','hj','other','qc','base'])if(v[k]!=null){delete r.direct;const y=clean(v[k].replace(/^=/,''));r[k]=y===''||isNaN(calc(y))||y==='-'?'':y}
     if(v.memo!=null)r.memo=v.memo.replace(/\d{6}[- ]?[1-8]\d{6}/g,'');
     if(v.pay!=null&&v.pay!==''&&!isNaN(calc(v.pay))){const P=N(v.pay);if(Math.abs(pay(r)-P)>=1&&!N(r.hj)&&N(r.rj)*N(r.qc)){r.rc=r.rj;r.rj=''}if(Math.abs(pay(r)-P)>=1&&Math.abs(N(r.other)-P)<1)r.hj=r.qc=r.base='';const e=P-pay(r);if(Math.abs(e)>=1)r.base=N(r.base)+e}
-    if(v.san!=null)r.san=N(v.san)>0;if(v.tax!=null&&v.tax!==''&&!isNaN(calc(v.tax)))r.tax=Math.abs(N(v.tax)-pay(r)*TAX)<1?'':N(v.tax)}
+    if(v.tax!=null&&v.tax!==''&&!isNaN(calc(v.tax)))r.tax=Math.abs(N(v.tax)-pay(r)*TAX)<1?'':N(v.tax)}
   if(!M.rows.length)delete S.months[ym];d();if(skip)say(`이미 있는 이름 ${skip}줄은 뺐습니다`)}
-function sums(){const R=rows();document.querySelectorAll('#pt tr[data-i]').forEach(tr=>{const r=R[tr.dataset.i];tr.querySelector('[data-c=pay]').textContent=won(pay(r));tr.querySelector('[data-c=net]').textContent=won(net(r));tr.querySelector('[data-c=san]').textContent=r.san?won(sanOf(r)):'';tr.querySelector('[data-f=tax]').placeholder=won(pay(r)*TAX)});
+function sums(){const R=rows();document.querySelectorAll('#pt tr[data-i]').forEach(tr=>{const r=R[tr.dataset.i];tr.querySelector('[data-c=pay]').textContent=won(pay(r));tr.querySelector('[data-c=net]').textContent=won(net(r));tr.querySelector('[data-c=san]').textContent=won(sanOf(r));tr.querySelector('[data-f=tax]').placeholder=won(pay(r)*TAX)});
   const s=f=>won(R.reduce((t,r)=>t+f(r),0));if($('#sp')){$('#sp').textContent=s(pay);$('#ss').textContent=s(sanOf);$('#sx').textContent=s(taxOf);$('#sn').textContent=s(net)}}
 const day=t=>{const d=new Date(t);return`${d.getMonth()+1}.${d.getDate()}`};
 const state=r=>!pay(r)?['작성 중','no']:!match(r)?['내역 확인','bad']:r.sent?.st==='?'?['보냄 확인 필요','bad']:r.sent?same(r,r.sent)?[`${day(r.sent.at)} 보냄`,'ok']:['보낸 뒤 금액 바뀜','bad']:isMail(mail(r.n))?['보내기 전','no']:['메일 없음',''];
@@ -167,14 +171,14 @@ const go=t=>{tab=t;try{sessionStorage.setItem('payTab',t)}catch{}draw()};
 function paper(r,k,edit){
   const t=S.teachers[r.n]||{dept:'교육부',pos:'교사'},L=lines(r),n=Math.max(L.length+(edit?2:0),7),cell=(l,i)=>edit?`<td class="i"><input data-l="${i}" data-w="t" value="${esc(l?.t)}"${L.length?'':[' placeholder="예: 프라임 21시간"',''][i?1:0]} aria-label="${i+1}번째 줄 내역" autocomplete="off"></td><td class="i n"><input data-l="${i}" data-w="a" value="${esc(l&&l.a!==''?won(N(l.a)):'')}"${L.length||i?'':' placeholder="예: 45000*21"'} title="${esc(l?.a)}" aria-label="${i+1}번째 줄 금액" autocomplete="off"></td>`:`<td>${esc(l?.t)}</td><td class="n">${l&&l.a!==''?won(N(l.a)):''}</td>`;
   const who=(f,l)=>edit?`<td class="i c"><input data-p="${f}" value="${esc(t[f])}" aria-label="${l}" autocomplete="off"></td>`:`<td class="c">${esc(t[f])}</td>`;
-  const D=[[fixed(r)?'공제 (4대보험 등)':'원천세 3.3%',won(taxOf(r))]];if(r.san)D.push(['산재보험 0.35%',won(sanOf(r))],['(회사 0.35% 지원)','']);let b='';
+  const D=[[fixed(r)?'공제 (4대보험 등)':'원천세 3.3%',won(taxOf(r))]];D.push(['산재보험 0.35%',won(sanOf(r))],['(회사 0.35% 지원)','']);let b='';
   for(let i=0;i<n;i++)b+=`<tr>${cell(L[i],i)}<td>${D[i]?.[0]||''}</td><td class="n">${D[i]?.[1]||''}</td></tr>`;
   return`<div class="paper"><h2>${mName(k)} 수수료 명세서</h2><table><tr><td class="l">성명</td><td class="c">${esc(r.n)}</td><td class="l">지급월</td><td class="c">${yName(k)}</td></tr><tr><td class="l">부서</td>${who('dept','부서')}<td class="l">직위</td>${who('pos','직위')}</tr></table><table><tr><td class="l" colspan="2">급여 내역</td><td class="l" colspan="2">공제 내역</td></tr>${b}<tr class="tt"><td>급여총액</td><td class="n">${won(pay(r))}</td><td>공제총액</td><td class="n">${won(taxOf(r)+sanOf(r))}</td></tr></table><div class="pf"><span>${CO}</span><b>차감지급액</b><strong>${won(net(r))}원</strong></div></div>`}
 /* 직접 쓰기 시작할 때 지난 명세서 내역을 가져올 수 있다 */
 const past=r=>{if(!r.direct||lines(r).length)return;for(const k of Object.keys(S.months).filter(k=>k<ym).sort().reverse()){const p=rows(k).find(q=>q.n===r.n&&pay(q)>0);if(p)return{k,r:p}}};
 function drawDlg(){
   const r=rows().find(r=>r.n===open_);$('#bg').hidden=!r;document.body.style.overflow=r?'hidden':'';if(!r)return;const d=lsum(r)-pay(r),t0=S.teachers[r.n]||{phone:''};
-  $('#bg').innerHTML=`<div id="dlg" role="dialog" aria-modal="true" aria-label="${esc(r.n)} 수수료명세서"><div class="dh"><h3>${esc(r.n)} 선생님 ${mName(ym)}</h3>${r.lines&&!r.direct?'<button class="btn s" data-a="rl">자동 내역으로</button>':''}<button class="btn s" data-a="p1">인쇄 · PDF</button><button class="btn s" data-a="x1">엑셀 받기</button><button class="btn s" data-a="cl">닫기</button></div><div class="db">${paper(r,ym,true)}${match(r)?'<p class="dn">내역과 금액 칸을 눌러 고칠 수 있습니다. 예: 프라임 21시간, 45000*21</p>':`<p class="dn r">내역 합계가 수당명세서보다 ${won(Math.abs(d))}원 ${d>0?'많습니다':'적습니다'}. 내역을 고치거나, 아래 버튼으로 수당명세서를 이 내역에 맞추세요.</p><p class="dn"><button class="btn s" data-a="fit">수당명세서를 이 내역에 맞추기</button></p>`}<div class="ml"><label class="chk"><input type="checkbox" id="dsan"${r.san?' checked':''}>산재 0.35% 공제</label><label for="dtax">세금</label><input class="in" id="dtax" style="flex:0 1 130px" value="${esc(fmt(r.tax))}" placeholder="3.3% 자동" autocomplete="off">${past(r)?`<button class="btn s" data-a="past">${mName(past(r).k)} 내역 불러오기</button>`:''}</div>${r.memo?`<p class="dn">비고 (보내지 않음): ${esc(r.memo)}</p>`:''}<div class="ml"><label for="de">받는 메일</label><input class="in" id="de" type="email" value="${esc(mail(r.n))}" placeholder="메일 주소"><button class="btn pri" data-s="${esc(r.n)}">메일 보내기</button></div><div class="ml"><label for="dp">휴대폰</label><input class="in" id="dp" type="tel" value="${esc(t0.phone)}" placeholder="010-0000-0000" autocomplete="off"><button class="btn" data-a="sms">${PHONE?'문자 쓰기':'문자 내용 복사'}</button></div></div></div>`}
+  $('#bg').innerHTML=`<div id="dlg" role="dialog" aria-modal="true" aria-label="${esc(r.n)} 수수료명세서"><div class="dh"><h3>${esc(r.n)} 선생님 ${mName(ym)}</h3>${r.lines&&!r.direct?'<button class="btn s" data-a="rl">자동 내역으로</button>':''}<button class="btn s" data-a="p1">인쇄 · PDF</button><button class="btn s" data-a="x1">엑셀 받기</button><button class="btn s" data-a="cl">닫기</button></div><div class="db">${paper(r,ym,true)}${match(r)?'<p class="dn">내역과 금액 칸을 눌러 고칠 수 있습니다. 예: 프라임 21시간, 45000*21</p>':`<p class="dn r">내역 합계가 수당명세서보다 ${won(Math.abs(d))}원 ${d>0?'많습니다':'적습니다'}. 내역을 고치거나, 아래 버튼으로 수당명세서를 이 내역에 맞추세요.</p><p class="dn"><button class="btn s" data-a="fit">수당명세서를 이 내역에 맞추기</button></p>`}<div class="ml"><label for="dtax">세금</label><input class="in" id="dtax" style="flex:0 1 130px" value="${esc(fmt(r.tax))}" placeholder="3.3% 자동" autocomplete="off">${past(r)?`<button class="btn s" data-a="past">${mName(past(r).k)} 내역 불러오기</button>`:''}</div>${r.memo?`<p class="dn">비고 (보내지 않음): ${esc(r.memo)}</p>`:''}<div class="ml"><label for="de">받는 메일</label><input class="in" id="de" type="email" value="${esc(mail(r.n))}" placeholder="메일 주소"><button class="btn pri" data-s="${esc(r.n)}">메일 보내기</button></div><div class="ml"><label for="dp">휴대폰</label><input class="in" id="dp" type="tel" value="${esc(t0.phone)}" placeholder="010-0000-0000" autocomplete="off"><button class="btn" data-a="sms">${PHONE?'문자 쓰기':'문자 내용 복사'}</button></div></div></div>`}
 
 /* ---- 엑셀 만들기 ---- */
 let ej;const excel=()=>ej||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='../lib/exceljs.min.js';s.onload=()=>ok(window.ExcelJS);s.onerror=()=>{ej=null;no(Error('엑셀 도구를 불러오지 못했습니다'))};document.head.append(s)});
@@ -191,7 +195,7 @@ function sheetStm(wb,r,k){
   const n=Math.max(L.length,7),z=8+n;
   for(let i=0;i<n;i++){put('B'+(8+i),L[i]?.t||'');put('C'+(8+i),L[i]&&L[i].a!==''?cx(L[i].a):null,num);put('D'+(8+i),null);put('E'+(8+i),null,num)}
   put('D8',fixed(r)?'공제 (4대보험 등)':'원천세 3.3%');put('E8',fixed(r)?taxOf(r):{formula:`C${z}*3.3%`,result:taxOf(r)},num);
-  if(r.san){put('D9','산재보험 0.35%');put('E9',{formula:`C${z}*0.35%`,result:sanOf(r)},num);put('D10','(회사 0.35% 지원)')}
+  {put('D9','산재보험 0.35%');put('E9',{formula:`C${z}*0.35%`,result:sanOf(r)},num);put('D10','(회사 0.35% 지원)')}
   const T={d:1,b:1},TN={...T,h:'right'};put('B'+z,'급여총액',T);put('C'+z,{formula:`SUM(C8:C${z-1})`,result:lsum(r)},TN);put('D'+z,'공제총액',T);put('E'+z,{formula:`SUM(E8:E${z-1})`,result:taxOf(r)+sanOf(r)},TN);
   const e=z+2;put('B'+e,CO,{z:12,b:1,x:0});put('D'+e,'차감지급액',{...T,z:12});put('E'+e,{formula:`C${z}-E${z}`,result:net(r)},{...TN,z:13});
   for(let i=4;i<=e;i++)ws.getRow(i).height=i===6||i===e-1?10:24;ws.getRow(2).height=36;ws.getRow(e).height=30}
@@ -201,7 +205,7 @@ async function bookPay(k){
   const H=['분류','성명','주민번호','전화번호','계좌번호','시간당','잼플/영어','잼플','잼플\n시간','기타수수료','창의\n횟수','기본급','수당','산재0.35%',TAX,'급여액','비고'];ws.columns=[6,10,15,15,24,10,10,6,8,13,8,12,13,11,11,13,40].map(width=>({width}));ws.getCell('B1').value=`${mName(k)} 수수료정산리스트`;ws.getCell('B1').font={bold:true,size:16};
   ws.getRow(3).values=H;ws.getRow(3).height=32;ws.getRow(3).eachCell(c=>{c.fill=fill(GY);c.border=box;c.font={bold:true};c.alignment={vertical:'middle',horizontal:'center',wrapText:true}});ws.getCell('O3').numFmt='0.0%';
   let i=4,no=0;const sub=[];for(const g of GR){const L=rows(k).filter(r=>r.g===g);if(!L.length)continue;const s=i;L.forEach((r,j)=>{const t=S.teachers[r.n]||{},q=x=>x===''||x==null?null:cx(x),w=ws.getRow(i);no++;
-      w.values=[j===0&&(g==='영어'||g==='원어민')?g:no,r.n,null,t.phone||'',t.acct||'',q(r.rc),q(r.rj),null,q(r.hj),q(r.other),q(r.qc),q(r.base),{formula:`L${i}+G${i}*I${i}+F${i}*K${i}+J${i}`,result:pay(r)},r.san?{formula:`M${i}*0.35%`,result:sanOf(r)}:null,fixed(r)?taxOf(r):{formula:`M${i}*$O$3`,result:taxOf(r)},{formula:`M${i}-O${i}-N${i}`,result:net(r)},r.memo||''];
+      w.values=[j===0&&(g==='영어'||g==='원어민')?g:no,r.n,null,t.phone||'',t.acct||'',q(r.rc),q(r.rj),null,q(r.hj),q(r.other),q(r.qc),q(r.base),{formula:`L${i}+G${i}*I${i}+F${i}*K${i}+J${i}`,result:pay(r)},{formula:`M${i}*0.35%`,result:sanOf(r)},fixed(r)?taxOf(r):{formula:`M${i}*$O$3`,result:taxOf(r)},{formula:`M${i}-O${i}-N${i}`,result:net(r)},r.memo||''];
       for(let c=1;c<=17;c++){const x=w.getCell(c);x.border=box;if(c>5&&c<17)x.numFmt=c===9?'#,##0.##':'#,##0'}i++});
     const w=ws.getRow(i);w.getCell(2).value=g+' 합계';for(const c of['M','N','O','P']){const f={M:pay,N:sanOf,O:taxOf,P:net}[c];w.getCell(c).value={formula:`SUM(${c}${s}:${c}${i-1})`,result:L.reduce((t,r)=>t+f(r),0)};w.getCell(c).numFmt='#,##0'}w.font={bold:true};sub.push(i);i++}
   const w=ws.getRow(i+1);w.getCell(2).value='총합계';for(const c of['M','N','O','P']){const f={M:pay,N:sanOf,O:taxOf,P:net}[c];w.getCell(c).value={formula:sub.map(x=>c+x).join('+'),result:rows(k).reduce((t,r)=>t+f(r),0)};w.getCell(c).numFmt='#,##0'}w.font={bold:true};return new Uint8Array(await wb.xlsx.writeBuffer())}
@@ -250,7 +254,7 @@ function newDlg(){
   show(`<form><h3>${yName(ym)} 수수료명세서 쓰기</h3><p>성명을 적거나 고르면 빈 명세서가 열립니다. 적은 금액은 수당명세서에도 들어갑니다.</p><label class="fl">선생님 성명<input class="in" name="n" list="names" autocomplete="off" required></label><div class="ba"><button type="button" class="btn" name="c">취소</button><button class="btn pri">쓰기</button></div></form>`);
   const f=dg.querySelector('form');dg.onclose=null;f.n.focus();f.c.onclick=()=>dg.close();
   f.onsubmit=e=>{e.preventDefault();const n=f.n.value.trim().replace(/\s+/g,' ');if(!n)return;const M=S.months[ym]||(S.months[ym]={rows:[]}),old=M.rows.find(r=>r.n===n);
-    if(!old)M.rows.push({n,g:S.teachers[n]?.g||'강사',base:'',rj:'',hj:'',rc:'',qc:'',other:'',san:true,tax:'',memo:'',lines:[],direct:true});else if(!pay(old)){old.direct=true;old.lines=[]}else say('이미 있는 명세서를 열었습니다');
+    if(!old)M.rows.push({n,g:S.teachers[n]?.g||'강사',base:'',rj:'',hj:'',rc:'',qc:'',other:'',tax:'',memo:'',lines:[],direct:true});else if(!pay(old)){old.direct=true;old.lines=[]}else say('이미 있는 명세서를 열었습니다');
     dg.close();open_=n;drawDlg();$('#bg [data-l="0"]')?.focus()}}
 function confDlg(){show(`<form><h3>보내는 사람 설정</h3><p>메일은 거래명세서 사이트와 같은 구글 계정으로 나갑니다.</p><label class="fl">받는 분에게 보일 이름<input class="in" name="n" value="${esc(S.conf.name)}"></label><label class="fl">답장 받을 주소 (선택)<input class="in" type="email" name="r" value="${esc(S.conf.reply)}"></label><div class="ba"><button type="button" class="btn" name="c">취소</button><button class="btn pri">저장</button></div></form>`);const f=dg.querySelector('form');dg.onclose=null;f.c.onclick=()=>dg.close();f.onsubmit=e=>{e.preventDefault();S.conf.name=f.n.value.trim();S.conf.reply=f.r.value.trim();save();dg.close();say('저장했습니다')}}
 
@@ -261,7 +265,7 @@ const ACT={sms,xl:()=>wrap(async()=>down(await bookPay(ym),`${yName(ym)} 특별�
   prev(){const d=mark(`${mName(prevKey())} 명단을 불러왔습니다. 시간과 횟수를 적으세요`);S.months[ym]={rows:rows(prevKey()).map(({lines,sent,direct,...r})=>({...r,hj:'',qc:'',other:''}))};d()},
   clr(){const d=mark(`${mName(ym)} 자료를 지웠습니다`);delete S.months[ym];d()},
   pall:()=>print_(chosen()),xall:()=>wrap(async()=>down(await bookStm(chosen(),ym),`${yName(ym)} 수수료명세서${sel.size?` ${sel.size}명`:' 전체'}.xlsx`)),send:()=>sendDlg(chosen(),sel.size>0),pick(){sel=new Set(payable().filter(r=>!r.sent&&pay(r)>0).map(r=>r.n));draw();if(!sel.size)say('안 보낸 선생님이 없습니다')},unpick(){sel.clear();draw()},conf:confDlg,
-  p1:()=>print_([one()]),x1:()=>wrap(async()=>down(await bookStm([one()],ym),`${mName(ym)} 수수료명세서_${open_}.xlsx`)),nw:newDlg,fit(){const r=one();r.lines=lines(r).map(l=>({...l}));r.direct=true;sync(r);save();drawDlg()},past(){const r=one(),p=past(r).r;r.lines=lines(p).map(l=>({...l}));r.san=p.san;r.tax=fixed(p)?p.tax:'';sync(r);teacher(r.n).g=r.g;save();drawDlg()},
+  p1:()=>print_([one()]),x1:()=>wrap(async()=>down(await bookStm([one()],ym),`${mName(ym)} 수수료명세서_${open_}.xlsx`)),nw:newDlg,fit(){const r=one();r.lines=lines(r).map(l=>({...l}));r.direct=true;sync(r);save();drawDlg()},past(){const r=one(),p=past(r).r;r.lines=lines(p).map(l=>({...l}));r.tax=fixed(p)?p.tax:'';sync(r);teacher(r.n).g=r.g;save();drawDlg()},
   cl(){const r=one();if(r?.direct&&!r.lines?.length&&!r.sent){rows().splice(rows().indexOf(r),1);if(!rows().length)delete S.months[ym];save()}open_='';drawDlg();draw()},rl(){delete one().lines;save();drawDlg()},
   tx:()=>wrap(async()=>{const X=await excel(),wb=new X.Workbook(),ws=wb.addWorksheet('선생님 명단');ws.columns=[10,8,28,16,28,10,10].map(width=>({width}));ws.addRow(['성명','구분','메일 주소','전화번호','계좌번호','부서','직위']).font={bold:true};for(const[n,t]of Object.entries(S.teachers))ws.addRow([n,t.g,t.email,t.phone,t.acct,t.dept,t.pos]);down(new Uint8Array(await wb.xlsx.writeBuffer()),'선생님 명단.xlsx')}),
   bk:()=>down(JSON.stringify(S),`수수료명세서 백업 ${new Date().toLocaleDateString('sv')}.json`,'application/json'),
@@ -282,9 +286,9 @@ document.addEventListener('change',e=>{const x=e.target,d=x.dataset;
     if(tr.dataset.b!=null&&d.f==='n'&&rows().some(q=>q.n===x.value.trim())){x.value='';return say('이 달에 이미 있는 이름입니다')}
     if(tr.dataset.b!=null){const M=S.months[ym]||(S.months[ym]={rows:[]});tr.dataset.i=tr.dataset.made=M.rows.push(fresh(tr.dataset.g))-1;delete tr.dataset.b}
     const r=rows()[tr.dataset.i];if(tr.dataset.made!=null)redraw();
-    if(d.f==='san')r.san=x.checked;else if(d.f==='phone'||d.f==='acct'){if(!r.n){x.value='';return say('성명을 먼저 적으세요')}teacher(r.n)[d.f]=x.value.trim();return save()}
-    else if(d.f==='n'){const n=x.value.trim();if(n&&rows().some(q=>q!==r&&q.n===n)){x.value=r.n;return say('이 달에 이미 있는 이름입니다')}const known=S.teachers[n];r.n=n;if(n)teacher(n);if(n&&!known)S.teachers[n].g=r.g;
-      if(n)rates(r);save();return redraw()}
+    if(d.f==='phone'||d.f==='acct'){if(!r.n){x.value='';return say('성명을 먼저 적으세요')}teacher(r.n)[d.f]=x.value.trim();return save()}
+    else if(d.f==='n'){const n=x.value.trim();if(n&&rows().some(q=>q!==r&&q.n===n)){x.value=r.n;return say('이 달에 이미 있는 이름입니다')}const known=S.teachers[n],was=r.n;if(n===was)return;r.n=n;if(n)teacher(n);if(n&&!known)S.teachers[n].g=r.g;
+      if(n)follow(r,was);save();return redraw()}
     else if(d.f==='memo')r.memo=x.value.trim();
     else{if(d.f!=='tax')delete r.direct;r[d.f]=clean(x.value);x.classList.toggle('bad',isNaN(calc(r[d.f])));x.value=fmt(r[d.f])}
     save();if(tr.querySelector('[data-c=pay]'))sums();return}
@@ -294,11 +298,13 @@ document.addEventListener('change',e=>{const x=e.target,d=x.dataset;
   if(d.k){const n=d.n;if(d.k==='n'){const v=x.value.trim();if(!v||(v!==n&&S.teachers[v])){x.value=n;return say(v?'이미 있는 이름입니다':'성명을 적으세요')}S.teachers[v]=S.teachers[n];if(v!==n)delete S.teachers[n];for(const k in S.months)rows(k).forEach(r=>{if(r.n===n)r.n=v});save();return draw()}S.teachers[n][d.k]=x.value.trim();if(d.k==='email')x.classList.toggle('bad',!!x.value&&!isMail(x.value.trim()));return save()}
   if(d.l!=null){const r=one(),L=lines(r).map(l=>({...l}));while(L.length<=+d.l)L.push({t:'',a:''});if(d.w==='a'){const v=clean(x.value);if(isNaN(calc(v)))return say('숫자나 45000*21 같은 식으로 적으세요');L[d.l].a=v}else L[d.l].t=x.value.trim();while(L.length&&!L.at(-1).t&&L.at(-1).a==='')L.pop();r.lines=L.length||r.direct?L:undefined;if(r.direct){sync(r);teacher(r.n).g=r.g}save();return setTimeout(()=>{const a=document.activeElement?.dataset||{},q=a.l!=null?`[data-l="${a.l}"][data-w="${a.w}"]`:'';drawDlg();if(q)$(q)?.focus()})}
   if(d.p){teacher(open_)[d.p]=x.value.trim();return save()}
-  if(x.id==='dsan'){one().san=x.checked;save();return drawDlg()}
   if(x.id==='dtax'){const v=clean(x.value);if(isNaN(calc(v)))return say('숫자로 적으세요');one().tax=v;save();return drawDlg()}
   if(x.id==='dp'){teacher(open_).phone=x.value.trim();return save()}
   if(x.id==='de'){teacher(open_).email=x.value.trim();save()}});
-document.addEventListener('input',e=>{const x=e.target;if(x.id!=='find'&&x.id!=='tfind')return;if(e.isComposing)return;x.id==='find'?find=x.value.trim():tfind=x.value.trim();draw();const y=$('#'+x.id);y.focus();y.setSelectionRange(99,99)});
+document.addEventListener('input',e=>{const x=e.target;
+  if(x.dataset.f==='n'&&(!e.inputType||e.inputType==='insertReplacementText')&&S.teachers[x.value.trim()])return x.dispatchEvent(new Event('change',{bubbles:true}));
+  if(['rc','rj','hj','other','qc','base','tax'].includes(x.dataset.f)){const q=rows()[x.closest('tr').dataset.i],v=clean(x.value);if(q&&!isNaN(calc(v))){if(x.dataset.f!=='tax')delete q.direct;q[x.dataset.f]=v;save();sums()}return}
+if(x.id!=='find'&&x.id!=='tfind')return;if(e.isComposing)return;x.id==='find'?find=x.value.trim():tfind=x.value.trim();draw();const y=$('#'+x.id);y.focus();y.setSelectionRange(99,99)});
 document.addEventListener('compositionend',e=>{if(/^t?find$/.test(e.target.id))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
 /* 식으로 적은 칸은 누르면 식이 그대로 보인다. 엔터와 화살표로 위아래 이동 */
 document.addEventListener('focusin',e=>{const x=e.target;if(x.dataset?.w==='a'){const l=lines(one())[x.dataset.l];if(l)x.value=l.a}});
