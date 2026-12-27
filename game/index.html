@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>천재썸 카멜레온</title><meta name="description" content="로그인 없이 바로 하는 3D 숨바꼭질. 사물로 변신해 숨고, 물감총으로 찾아요."><meta property="og:title" content="천재썸 카멜레온"><meta property="og:description" content="로그인 없이 바로 같이 해요! 3D 숨바꼭질"><meta name="theme-color" content="#5cc4d6"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ffd23f'/%3E%3Ccircle cx='11' cy='16' r='3'/%3E%3Ccircle cx='21' cy='16' r='3'/%3E%3C/svg%3E"><style>html{padding-top:env(safe-area-inset-top,0px)}body{margin:0}[hidden]{display:none!important}</style></head><body>
+<!doctype html><html lang="ko" data-v="1798384358"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>천재썸 카멜레온</title><meta name="description" content="로그인 없이 바로 하는 3D 숨바꼭질. 사물로 변신해 숨고, 물감총으로 찾아요."><meta property="og:title" content="천재썸 카멜레온"><meta property="og:description" content="로그인 없이 바로 같이 해요! 3D 숨바꼭질"><meta name="theme-color" content="#5cc4d6"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ffd23f'/%3E%3Ccircle cx='11' cy='16' r='3'/%3E%3Ccircle cx='21' cy='16' r='3'/%3E%3C/svg%3E"><style>html{padding-top:env(safe-area-inset-top,0px)}body{margin:0}[hidden]{display:none!important}</style></head><body>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gowun+Dodum&family=Jua&display=swap">
 <style>
 :root{color-scheme:light;--ink:#17324d;--soft:#55697d;--red:#ff4f5e;--redd:#c92f42;--sun:#ffd23f;--sund:#d39c00;--aqua:#1fa9b8;--aquad:#127482;--disp:"Jua","Apple SD Gothic Neo",sans-serif;
@@ -129,12 +129,12 @@ li em{font-style:normal;color:var(--aquad)}li.x em{color:var(--redd)}li.me em{co
   <div class="row"><button id="pX" style="flex:1">닫기</button><button id="pGo" class="red" style="flex:2">연습 시작</button></div></div></div>
  <div id="rank" class="mid" hidden style="background:#17324d99"><div class="panel"><h2>포인트 순위</h2><ol id="rankL"></ol><p class="hint">끝까지 숨으면 1승과 100점. 술래는 한 명 맞힐 때마다 50점, 모두 잡으면 1승과 100점 추가. 실패하면 30점이 깎여요.</p><button class="red" id="rankX">닫기</button></div></div>
 </div>
-<div id="lockO" class="mid" hidden><div class="panel"><h2>지금은 게임이 꺼져 있어요</h2><p>천재가 켜 줄 때까지 잠깐 기다려 주세요. 켜지면 바로 들어가요.</p><button id="lockM">천재예요</button></div></div>
+<div id="lockO" class="mid" hidden><div class="panel"><h2>지금은 게임이 꺼져 있어요</h2><p id="lockT"></p><button id="lockU" class="red" hidden>게임 켜기</button><button id="lockM">천재예요</button></div></div>
 <div id="pwD" class="mid" hidden><div class="panel"><h2>천재 비밀번호</h2><p>천재 이름은 비밀번호를 아는 사람만 쓸 수 있어요.</p><input id="pw" type="password" inputmode="numeric" autocomplete="off" aria-label="천재 비밀번호"><p id="pwE" role="status"></p><div class="row"><button id="pwX" style="flex:1">닫기</button><button id="pwGo" class="red" style="flex:2">확인</button></div></div></div>
 <script src="three.min.js"></script>
 <script src="mqtt.min.js"></script>
-<script src="lock.js"></script>
-<script src="net.js"></script>
+<script src="lock.js?v=1798384358"></script>
+<script src="net.js?v=1798384358"></script>
 <script>
 {
 /* ===== 게임 설정: 여기 숫자만 바꾸면 돼요 ===== */
@@ -623,7 +623,7 @@ function emoTick(){for(const p of peers()){const e=p.presence.em;const k=Array.i
 let crewK="";function crew(){const on=screen==="game"&&G&&!prac&&(G.S.length>0);$("crew").hidden=!on;if(!on){crewK="";return}const ids=[...G.S,...G.H],ppl=ids.filter(i=>!G.B[i]),n=ids.length-ppl.length,l=ppl.map(i=>[(emNow.has(i)?EMO[emNow.get(i).i]+" ":"")+nameOf(i)+(G.S.includes(i)?" 술래":G.C[i]==="out"?" 나감":G.C[i]?" 잡힘":""),(G.S.includes(i)?"s":G.C[i]?"x":"")+(i===myId?" me":"")]);if(n)l.push(["봇 "+n+"명","b"]);const k=JSON.stringify(l);if(k===crewK)return;crewK=k;$("crew").textContent="";for(const[t,c]of l){const e=document.createElement("span");e.textContent=t;e.className=c;$("crew").append(e)}}
 $("inv").onclick=async()=>{const u=location.href;try{if(navigator.share&&matchMedia("(pointer:coarse)").matches){await navigator.share({title:"천재썸 카멜레온",text:"같이 숨바꼭질하자!",url:u});return}await navigator.clipboard.writeText(u);say("주소를 복사했어요. 친구에게 보내 주세요")}catch(e){if(e.name!=="AbortError")say(u)}};$("dance").onclick=()=>{me.look.o=me.look.o===4?0:4};$("howB").onclick=()=>$("how").hidden=false;$("howX").onclick=()=>{ls("cm_h",1);$("how").hidden=true};$("howP").onclick=()=>{ls("cm_h",1);$("how").hidden=true;$("pset").hidden=false};
 let last=performance.now(),shT=0,hudT=0,lastSec=-1,padV=-1;
-let wasL=false;function lockGate(){const k=window.__lk,L=!!(k&&k.on&&!k.master);if(L!==wasL){wasL=L;if(L){prac=null;AI={};G=null;lastPh="";jt=0;$("pset").hidden=$("how").hidden=true;clearInterval(revT);$("rev").hidden=true;if(entered){toLobby();send(true)}}else if(entered)joinedAt=Date.now(),jt=Date.now()+(window.__skew||0)}return L}
+let wasL=false;function lockGate(){const k=window.__lk,L=!!(k&&k.on);if(L!==wasL){wasL=L;if(L){prac=null;AI={};G=null;lastPh="";jt=0;$("pset").hidden=$("how").hidden=true;clearInterval(revT);$("rev").hidden=true;if(entered){toLobby();send(true)}}else if(entered)joinedAt=Date.now(),jt=Date.now()+(window.__skew||0)}return L}
 function step(dt){if(lockGate()){if(entered&&screen==="lobby")move(dt);send();return}
  if(entered){recv();if(amHost())host(dt);sync();if(screen!=="entry"){move(dt);me.cd-=dt;if(me.rl>0&&(me.rl-=dt)<=0)me.am=MAG,beep(700,.1)}}
  if(screen==="lobby"){let p=-1;MAPS.forEach((_,i)=>{const[x,z]=pad(i);if(Math.hypot(me.x-x,me.z-z)<1.4)p=i});if(p!==padV&&p>=0)vote(p);padV=p}
