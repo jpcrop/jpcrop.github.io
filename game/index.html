@@ -73,7 +73,12 @@ li em{font-style:normal;color:var(--aquad)}li.x em{color:var(--redd)}li.me em{co
 #npcs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#npcs button{padding:4px 4px 6px;font-size:15px;background:#e9f4f6;box-shadow:none}#npcs button[aria-pressed=true]{background:var(--sun)}#npcs canvas{width:100%;max-width:76px;aspect-ratio:1;border-radius:10px;display:block;margin:0 auto 3px}
 @media(max-width:600px){#board{top:88px}}
 #rev{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;pointer-events:none;z-index:5}#revB{background:#fff;border:6px solid var(--aqua);border-radius:30px;padding:20px 28px;text-align:center;font:20px/1.4 var(--disp);width:100%;max-width:380px}#revB.s{border-color:var(--red)}#revN{display:block;font-weight:400;font-size:36px;line-height:1.25;color:var(--aquad)}.s #revN{color:var(--redd)}#revS{font:18px/1.4 var(--disp);color:var(--soft)}#rev.go #revB{animation:pop .35s ease-out}@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:none}}@media(prefers-reduced-motion:reduce){#rev.go #revB{animation:none}}
-#lockB{position:absolute;left:var(--gl);top:228px;font-size:16px;padding:8px 12px;z-index:6}#lockO,#pwD{background:#17324dcc;z-index:20;text-align:center}#pwD{z-index:21}#pw{font:22px/1 var(--disp);width:100%;border:3px solid var(--ink);border-radius:14px;padding:12px;text-align:center;background:#fff;color:var(--ink)}#pwE,#lockN{color:var(--redd);font-family:var(--disp);min-height:1.4em}
+#mute{width:46px;padding:0;display:grid;place-items:center;flex:none}#mute .off,#mute.m .on{display:none}#mute.m .off{display:block}#info{overflow:hidden;text-overflow:ellipsis}#clock{flex:none}
+#crew{position:absolute;top:78px;left:0;right:0;display:flex;gap:6px;justify-content:safe center;overflow-x:auto;scrollbar-width:none;padding:2px var(--gr) 4px var(--gl)}#crew span{flex:none;background:#fff;border-radius:10px;padding:5px 9px;font:15px/1.2 var(--disp)}#crew .s{background:var(--red);color:#fff}#crew .me{box-shadow:0 0 0 3px var(--sun)}#crew .x{background:#17324d99;color:#fff;text-decoration:line-through}#crew .b{background:#17324d99;color:#fff}
+#emB{position:absolute;font-size:16px;padding:8px 12px}.lob #emB{left:var(--gl);top:174px}.gam #emB{right:var(--gr);top:122px}.gam #pbar{top:122px}.gam #msg{top:124px}.gam.prac #msg{top:236px}
+#emP{background:#17324d66;z-index:8}#emG{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#emG button{font-size:34px;line-height:1;padding:10px 0;background:#e9f4f6;box-shadow:none}
+.bub{position:absolute;left:0;top:0;font-size:38px;line-height:1;background:#fff;border-radius:20px 20px 20px 4px;padding:8px 10px;will-change:transform}
+#lockB{flex:none;font-size:16px;padding:8px 11px}#lockB.on{background:#3cc46b;color:#fff}#lockO,#pwD{background:#17324dcc;z-index:20;text-align:center}#pwD{z-index:21}#pw{font:22px/1 var(--disp);width:100%;border:3px solid var(--ink);border-radius:14px;padding:12px;text-align:center;background:#fff;color:var(--ink)}#pwE,#lockN{color:var(--redd);font-family:var(--disp);min-height:1.4em}
 .steps li{align-items:flex-start;padding:8px 10px;gap:10px}.steps li b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;text-align:center;line-height:28px;font-weight:400}.steps p{font:500 14px/1.4 "Gowun Dodum",sans-serif}.steps strong{display:block;font:400 18px/1.2 var(--disp)}
 #catch small{display:block;font-size:13px;letter-spacing:1px;margin-top:4px}#cross.ok{border-color:var(--red);transform:scale(1.5)}
 #go{font-size:24px;padding:12px 24px}#tipL{white-space:pre-line;text-align:right;background:var(--ink);color:#fff;border-radius:12px;padding:8px 12px;font:16px/1.4 var(--disp);align-self:flex-end;margin-right:var(--gr)}
@@ -87,13 +92,13 @@ li em{font-style:normal;color:var(--aquad)}li.x em{color:var(--redd)}li.me em{co
  <div id="cross" hidden></div>
  <div id="blind" class="mid" hidden><h2>술래는 눈을 감고 기다려요</h2><b id="blindN"></b><p>친구들이 숨고 있어요. 0이 되면 찾으러 가요!</p></div>
  <div id="rev" hidden><div id="revB"><span id="revT"></span><b id="revN"></b><p id="revS"></p></div></div>
- <div id="top" hidden><div class="chip" id="info"></div><span class="grow"></span><div id="clock" hidden><span id="phase"></span><b id="time"></b></div><span class="grow"></span><button id="mute" aria-label="소리">소리 켬</button></div>
+ <div id="top" hidden><div class="chip" id="info"></div><span class="grow"></span><div id="clock" hidden><span id="phase"></span><b id="time"></b></div><span class="grow"></span><button id="lockB" hidden>게임 ON</button><button id="mute" aria-label="소리 끄기"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div>
  <div id="msg" role="status"></div>
  <div id="entry" class="mid"><div class="panel">
   <h1>천재썸 카멜레온</h1>
   <p>닉네임만 적으면 바로 시작! 모두 똑같은 투명인간이에요.</p>
   <input id="nick" maxlength="8" placeholder="닉네임" autocomplete="off" aria-label="닉네임">
-  <p id="lockN" hidden>지금은 천재가 게임을 잠가 뒀어요</p>
+  <p id="lockN" hidden>지금은 천재가 게임을 꺼 뒀어요</p>
   <button class="red" id="enter">대기방 들어가기</button></div></div>
  <div id="joy" class="joy" hidden><i id="knob"></i></div><button id="jump" class="sun" hidden>점프</button>
  <div id="lobby" hidden><div id="tipL"></div><div id="lbRow"><button id="rankB">순위</button><button id="prac">연습하기</button><button id="watch" hidden>구경하기</button><button id="force" class="sun" hidden>바로 시작</button><button class="red" id="go">레디!</button></div><div id="maps"></div></div>
@@ -104,7 +109,7 @@ li em{font-style:normal;color:var(--aquad)}li.x em{color:var(--redd)}li.me em{co
   <div class="row" id="tb"><button id="tProp">사물 변신</button><button id="tPick">색칠하기</button><button id="tAuto">자동 색</button><button id="tPose">자세</button></div></div>
  <div id="leaveW" hidden style="position:absolute;right:var(--gr);bottom:var(--gb)"><button id="leave">대기방으로</button></div>
  <div id="end" class="mid" hidden><div class="panel"><h2 id="endT"></h2><div id="gain"></div><ol id="endL"></ol><p class="hint">잠시 뒤 대기방으로 돌아가요.</p><button id="pAgain" class="red" hidden>한 번 더 연습</button></div></div>
- <div id="lside" hidden><button id="howB" class="sun">게임 방법</button><button id="dance">춤추기</button><button id="inv">친구 초대</button></div>
+ <div id="lside" hidden><button id="howB" class="sun">게임 방법</button><button id="dance">춤추기</button><i id="gap" style="height:44px"></i><button id="inv">친구 초대</button></div>
  <div id="board" hidden><b>접속 중</b><div id="bl"></div></div>
  <div id="how" class="mid" hidden style="background:#17324d99"><div class="panel"><h2>이렇게 시작해요</h2><ol class="steps">
   <li><b>1</b><p><strong>맵 고르기</strong>아래 맵 사진을 누르거나 발판에 올라가면 투표돼요.</p></li>
@@ -115,14 +120,16 @@ li em{font-style:normal;color:var(--aquad)}li.x em{color:var(--redd)}li.me em{co
   <li><b>6</b><p><strong>끝까지 숨으면 1승</strong>포인트 100점도 받아요.</p></li></ol>
   <p class="hint">휴대폰은 왼쪽 조이스틱으로 걷고 화면을 밀어 둘러봐요. 컴퓨터는 WASD로 걷고, 스페이스로 점프, 클릭으로 쏴요.</p>
   <div class="row"><button id="howP" style="flex:1">연습 먼저</button><button id="howX" class="red" style="flex:1">알겠어요</button></div></div></div>
+ <div id="crew" hidden aria-label="같이 하는 사람"></div>
+ <button id="emB" hidden>이모티콘</button>
+ <div id="emP" class="mid" hidden><div class="panel"><h2>이모티콘 보내기</h2><div id="emG"></div><button id="emX">닫기</button></div></div>
  <div id="pbar" hidden><button id="pQuit">연습 끝내기</button><button id="pSkip" class="sun">다 숨었어요</button></div>
  <div id="pset" class="mid" hidden style="background:#17324d99"><div class="panel"><h2>연습 게임</h2><p>봇들과 혼자 연습해요. 승수와 포인트는 바뀌지 않아요.</p>
   <b>역할</b><div class="seg" id="sgR"></div><b>맵</b><div class="seg" id="sgM"></div><b>찾는 시간</b><div class="seg" id="sgT"></div>
   <div class="row"><button id="pX" style="flex:1">닫기</button><button id="pGo" class="red" style="flex:2">연습 시작</button></div></div></div>
  <div id="rank" class="mid" hidden style="background:#17324d99"><div class="panel"><h2>포인트 순위</h2><ol id="rankL"></ol><p class="hint">끝까지 숨으면 1승과 100점. 술래는 한 명 맞힐 때마다 50점, 모두 잡으면 1승과 100점 추가. 실패하면 30점이 깎여요.</p><button class="red" id="rankX">닫기</button></div></div>
 </div>
-<button id="lockB" hidden>게임 잠그기</button>
-<div id="lockO" class="mid" hidden><div class="panel"><h2>게임이 잠겼어요</h2><p>천재가 열어 줄 때까지 잠깐 기다려 주세요. 열리면 바로 이어져요.</p><button id="lockM">천재예요</button></div></div>
+<div id="lockO" class="mid" hidden><div class="panel"><h2>지금은 게임이 꺼져 있어요</h2><p>천재가 켜 줄 때까지 잠깐 기다려 주세요. 켜지면 바로 들어가요.</p><button id="lockM">천재예요</button></div></div>
 <div id="pwD" class="mid" hidden><div class="panel"><h2>천재 비밀번호</h2><p>천재 이름은 비밀번호를 아는 사람만 쓸 수 있어요.</p><input id="pw" type="password" autocomplete="off" aria-label="천재 비밀번호"><p id="pwE" role="status"></p><div class="row"><button id="pwX" style="flex:1">닫기</button><button id="pwGo" class="red" style="flex:2">확인</button></div></div></div>
 <script src="three.min.js"></script>
 <script src="mqtt.min.js"></script>
@@ -493,7 +500,7 @@ function bot(id,b,dt){
 /* ----- 화면 전환 ----- */
 function loadMap(){if(W){scene.remove(W.g);W.g.children.forEach(m=>m.geometry.dispose())}W=buildMap(G.m,G.sd);W.g.visible=screen==="game";scene.add(W.g);if(screen==="game")cols=W.cols}
 function show(s){screen=s;const g=s==="game",l=s==="lobby";lob.visible=signs.visible=!g;if(W)W.g.visible=g;cols=g?W.cols:lobCols;scene.background=g?grad(...MAPS[G.m].sky):grad("#5cc4d6","#d9f4f0");scene.fog=g&&MAPS[G.m].out?new T.Fog(MAPS[G.m].sky[1],45,130):null;
- $("entry").hidden=s!=="entry";$("top").hidden=s==="entry";$("lobby").hidden=$("lside").hidden=$("board").hidden=!l;$("joy").hidden=$("jump").hidden=s==="entry";ui()}
+ $("entry").hidden=s!=="entry";$("top").hidden=s==="entry";$("emB").hidden=s==="entry";$("app").classList.toggle("lob",l);$("app").classList.toggle("gam",g);$("lobby").hidden=$("lside").hidden=$("board").hidden=!l;$("joy").hidden=$("jump").hidden=s==="entry";ui()}
 function ui(){if(document.pointerLockElement&&!(screen==="game"&&role==="S"&&G&&G.ph==="seek"))document.exitPointerLock();const g=screen==="game",h=g&&role==="H"&&G&&(G.ph==="hide"||G.ph==="seek"),s=g&&role==="S";
  $("tools").hidden=!h;$("catch").hidden=$("cross").hidden=!(s&&G.ph==="seek");$("blind").hidden=!(s&&G.ph==="hide");$("leaveW").hidden=!(g&&role==="W");$("joy").hidden=$("jump").hidden=screen==="entry"||g&&G&&(G.ph==="end"||s&&G.ph==="hide");$("end").hidden=!(g&&G&&G.ph==="end"&&doneR===G.r&&role!=="W");
  const lift=screen==="lobby"?(innerHeight>480?210:130):h?($("props").hidden&&$("pick").hidden?86:picking?250:210):26;$("joy").style.bottom=`calc(var(--gb) + ${lift}px)`;$("jump").style.bottom=`calc(var(--gb) + ${s?136:lift+(screen==="lobby"?90:20)}px)`;
@@ -540,7 +547,7 @@ function autoColor(){let b=null,bd=1.3;for(const c of W.cols){if(!c.col||c.e>me.
  if(!b){rc.set(new T.Vector3(me.x,me.y+.5,me.z),new T.Vector3(0,-1,0));const h=rc.intersectObjects(W.g.children)[0];b=h?hitHex(h):MAPS[G.m].floor}const p=part;part=2;paint(b);part=p}
 $("tProp").onclick=()=>{$("props").hidden=!$("props").hidden;picking=false;ui()};["","#ffffff","#2b2430","#7b8791","#8f6844","#c99566","#eabf8b","#e8606a","#f09a45","#f5c65c","#7dbf88","#4a8f5a","#6fabdc","#3f5688","#ab92d6","#f59ab5"].forEach((c,i)=>{const b=document.createElement("button");b.id="sw"+i;b.setAttribute("aria-label","색 "+(i+1));if(c)b.style.background=c;else b.textContent="투명",b.style.fontSize="13px";b.onclick=()=>paint(c);$("sw").append(b)});$("tPick").onclick=()=>{picking=!picking;$("props").hidden=true;if(picking)say("색을 고르거나, 화면 속 물건을 톡 눌러 그 색을 가져와요");ui()};$("tAuto").onclick=()=>{autoColor();ui()};$("tPose").onclick=()=>{me.look.k="";me.look.o=(me.look.o+1)%4;ui()};
 document.querySelectorAll("#pick button").forEach(b=>b.onclick=()=>{part=+b.dataset.p;ui()});
-$("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"소리 끔":"소리 켬"};
+$("mute").onclick=()=>{muted=!muted;$("mute").className=muted?"m":"";$("mute").setAttribute("aria-label",muted?"소리 켜기":"소리 끄기")};
 $("go").onclick=()=>{if(!G||G.ph!=="wait"&&G.ph!=="vote")return;me.go=me.go===G.r?0:G.r;beep(me.go?880:440,.15,"triangle",.09)};$("force").onclick=()=>{if(amHost()&&G&&G.ph==="wait")G.f=1};$("watch").onclick=()=>{if(G&&(G.ph==="hide"||G.ph==="seek"))enterGame("W")};$("leave").onclick=()=>toLobby();
 const seg=(id,k,o)=>o.forEach(([v,t])=>{const b=document.createElement("button");b.id=id+v;b.textContent=t;b.onclick=()=>{PS[k]=v;[...$(id).children].forEach(c=>c.setAttribute("aria-pressed",c===b))};b.setAttribute("aria-pressed",PS[k]===v);$(id).append(b)});
 seg("sgR","r",[["H","숨는 사람"],["S","술래"]]);seg("sgM","m",MAPS.map((m,i)=>[i,m.n]));seg("sgT","t",[[30,"30초"],[60,"1분"],[90,"1분 30초"]]);
@@ -584,13 +591,13 @@ const v3=new T.Vector3();function tagAt(e,txt,cls,on){const t=e.tag;v3.set(e.x,e
 function others(dt){const seen=new Set(),game=screen==="game",add=(id,p,l,g,name,vis)=>{if(!Array.isArray(p))return;seen.add(id);let e=ents.get(id),nw=!e;if(nw)ents.set(id,e=new Ent());const s=game&&G.S.includes(id);e.seek=s;e.look(s?{}:l);const jumpy=Math.hypot(num(p[0])-e.x,num(p[2])-e.z)>6;e.to(clamp(num(p[0]),-21,21),clamp(num(p[1]),0,12),clamp(num(p[2]),-21,21),num(p[3]),dt,nw||jumpy);e.g.visible=vis;
   if(Array.isArray(g)&&g[0]!==e.tg){if(e.tg!==undefined&&vis)tongue(muzzle(e.x,e.y,e.z,Math.atan2(num(g[1])-e.x,num(g[3])-e.z)),new T.Vector3(num(g[1]),num(g[2]),num(g[3])));e.tg=g[0]}else if(e.tg===undefined)e.tg=0;
   tagAt(e,s?"술래 "+name:name,s?"s":"",vis&&(!game||s||role!=="S"||G.ph==="end"))};
- for(const p of peers()){const q=p.presence,inG=q.s==="game";add(p.peer,q.p,q.l,q.tg,nm(q.n)+(game?"":" · "+(G&&q.go===G.r&&G.ph!=="hide"&&G.ph!=="seek"?"레디!":(q.w|0)+"승")),game?inG&&(G.S.includes(p.peer)||G.H.includes(p.peer))&&!G.C[p.peer]:q.s==="lobby")}
+ const playing=peers().filter(p=>p.presence.s==="game");for(const p of peers()){const q=p.presence,inG=q.s==="game";if(!game&&inG){const i=playing.indexOf(p),n=playing.length;add(p.peer,[(i-(n-1)/2)*Math.min(1.7,14/n),0,-4.6,0],{o:0},null,nm(q.n),true);continue}add(p.peer,q.p,q.l,q.tg,nm(q.n)+(game?"":" · "+(G&&q.go===G.r&&G.ph!=="hide"&&G.ph!=="seek"?"레디!":(q.w|0)+"승")),game?inG&&(G.S.includes(p.peer)||G.H.includes(p.peer))&&!G.C[p.peer]:q.s==="lobby")}
  if(G)for(const id in G.B)add(id,G.B[id].p,G.B[id].l,G.B[id].g,G.B[id].n,game&&!G.C[id]);
  for(const[id,e]of ents)if(!seen.has(id))e.kill(),ents.delete(id)}
 
 /* ----- 접속 ----- */
 let lastS=0,lastJ="";
-function send(now){if(!room||!entered)return;const n=Date.now();if(!now&&n-lastS<80)return;lastS=n;const h=!prac&&amHost(),q={n:me.n,jt:jt||null,s:prac?"practice":screen==="game"&&role==="W"?"watch":screen,p:[r2(me.x),r2(me.y),r2(me.z),r2(me.ry)],l:me.look,v:me.v,go:me.go,rd:prac?0:me.rd,hit:!prac&&me.hit.i.length?me.hit:null,w:me.w,pt:me.p,tg:prac?null:me.tg,g:h?G:null},j=JSON.stringify(q);if(j===lastJ&&n%1000>90)return;lastJ=j;q.t=h?clk():null;room.presence(JSON.parse(JSON.stringify(q))).catch(()=>{})}
+function send(now){if(!room||!entered)return;const n=Date.now();if(!now&&n-lastS<80)return;lastS=n;const h=!prac&&amHost(),q={n:me.n,jt:jt||null,s:prac?"practice":screen==="game"&&role==="W"?"watch":screen,p:[r2(me.x),r2(me.y),r2(me.z),r2(me.ry)],l:me.look,v:me.v,go:me.go,rd:prac?0:me.rd,hit:!prac&&me.hit.i.length?me.hit:null,w:me.w,pt:me.p,tg:prac?null:me.tg,em:me.em||null,g:h?G:null},j=JSON.stringify(q);if(j===lastJ&&n%1000>90)return;lastJ=j;q.t=h?clk():null;room.presence(JSON.parse(JSON.stringify(q))).catch(()=>{})}
 let hot=0;function recv(){const h=hostId();if(!h||h===myId)return;const p=peer(h);if(!p||!valid(p.presence.g))return;G=p.presence.g;if(p.updatedAt!==hot){hot=p.updatedAt;const d=num(p.presence.t)-hot;if(p.presence.t)off=Math.abs(d-off)>3000?d:Math.max(off,d)}}
 document.addEventListener("visibilitychange",()=>{if(!entered||!room||!peers().length)return;if(document.hidden){jt=0;if(G)G=JSON.parse(JSON.stringify(G));lastS=0;lastJ="";send()}else{jt=Date.now()+(window.__skew||0);joinedAt=Date.now()}});
 (async()=>{try{room=await window.claude?.use?.("room")||null}catch(e){}if(!room)return;const id=()=>{const p=room.peers().find(p=>p.sameTab);if(p&&p.peer!==myId){if(G){G=JSON.parse(JSON.stringify(G));for(const k of["S","H"])G[k]=G[k].map(i=>i===myId?p.peer:i)}myId=p.peer}};room.onConnection(c=>{online=c;id()},()=>{room=null});room.onPeers(id,()=>{});id()})();
@@ -607,6 +614,13 @@ function whistle(){say("휘파람 소리! 물음표 근처를 찾아봐요");bee
 ME.c.me=true;
 const models=[-1.75,0,1.75].map((x,i)=>{const e=new Ent();e.to(x,0,i===1?3.4:2.2,x*.12,0,true);return e});
 models[1].look({o:4});
+const EMO=["👋","😂","😍","😎","😭","😡","😱","🤫","👍","👎","❤️","🎉","🙏","👀","🏃","🎯"],emNow=new Map(),emSeen=new Map(),bubs=new Map();
+EMO.forEach((t,i)=>{const b=document.createElement("button");b.id="em"+i;b.textContent=t;b.onclick=()=>{$("emP").hidden=true;me.em=[Date.now()%1e7,i];emNow.set(myId,{i,t:Date.now()+3500});beep(900,.12,"sine",.08);send(true)};$("emG").append(b)});
+$("emB").onclick=()=>$("emP").hidden=false;$("emX").onclick=()=>$("emP").hidden=true;$("emP").onclick=e=>{if(e.target===$("emP"))$("emP").hidden=true};
+/* 광장에서는 머리 위에, 게임 중에는 숨은 자리가 들키지 않게 위쪽 이름표에만 */
+function emoTick(){for(const p of peers()){const e=p.presence.em;const k=Array.isArray(e)?num(e[0]):0;if(!emSeen.has(p.peer)){emSeen.set(p.peer,k);continue}if(!k)continue;if(emSeen.get(p.peer)===k)continue;emSeen.set(p.peer,k);if(EMO[e[1]|0]){emNow.set(p.peer,{i:e[1]|0,t:Date.now()+3500});beep(760,.1,"sine",.06)}}
+ for(const[id,v]of emNow){const e=id===myId?ME:ents.get(id),on=Date.now()<v.t;let b=bubs.get(id);if(!on||!e||screen!=="lobby"||!e.g.visible){if(b)b.remove(),bubs.delete(id);if(!on)emNow.delete(id);continue}if(!b){b=document.createElement("div");b.className="bub";$("tags").append(b);bubs.set(id,b)}b.textContent=EMO[v.i];v3.set(e.x,e.y+2.6,e.z).project(cam);b.hidden=v3.z>1;b.style.transform=`translate(${(v3.x+1)/2*innerWidth}px,${(1-v3.y)/2*innerHeight}px) translate(-20%,-100%)`}}
+let crewK="";function crew(){const on=screen==="game"&&G&&!prac&&(G.S.length>0);$("crew").hidden=!on;if(!on){crewK="";return}const ids=[...G.S,...G.H],ppl=ids.filter(i=>!G.B[i]),n=ids.length-ppl.length,l=ppl.map(i=>[(emNow.has(i)?EMO[emNow.get(i).i]+" ":"")+nameOf(i)+(G.S.includes(i)?" 술래":G.C[i]==="out"?" 나감":G.C[i]?" 잡힘":""),(G.S.includes(i)?"s":G.C[i]?"x":"")+(i===myId?" me":"")]);if(n)l.push(["봇 "+n+"명","b"]);const k=JSON.stringify(l);if(k===crewK)return;crewK=k;$("crew").textContent="";for(const[t,c]of l){const e=document.createElement("span");e.textContent=t;e.className=c;$("crew").append(e)}}
 $("inv").onclick=async()=>{const u=location.href;try{if(navigator.share&&matchMedia("(pointer:coarse)").matches){await navigator.share({title:"천재썸 카멜레온",text:"같이 숨바꼭질하자!",url:u});return}await navigator.clipboard.writeText(u);say("주소를 복사했어요. 친구에게 보내 주세요")}catch(e){if(e.name!=="AbortError")say(u)}};$("dance").onclick=()=>{me.look.o=me.look.o===4?0:4};$("howB").onclick=()=>$("how").hidden=false;$("howX").onclick=()=>{ls("cm_h",1);$("how").hidden=true};$("howP").onclick=()=>{ls("cm_h",1);$("how").hidden=true;$("pset").hidden=false};
 let last=performance.now(),shT=0,hudT=0,lastSec=-1,padV=-1;
 let wasL=false;function lockGate(){const k=window.__lk,L=!!(k&&k.on&&!k.master);if(L!==wasL){wasL=L;if(L){prac=null;AI={};G=null;lastPh="";jt=0;$("pset").hidden=$("how").hidden=true;clearInterval(revT);$("rev").hidden=true;if(entered){toLobby();send(true)}}else if(entered)joinedAt=Date.now(),jt=Date.now()+(window.__skew||0)}return L}
@@ -620,18 +634,18 @@ let boardK="";function hud(){
  const left=Math.max(0,Math.ceil((G.e-clk())/1000)),tm=Math.floor(left/60)+":"+String(left%60).padStart(2,"0"),alive=G.H.filter(h=>!G.C[h]).length,act=G.ph==="hide"||G.ph==="seek",n=peers().length+1;
  $("info").textContent=screen==="game"?`${role==="S"?"술래":role==="H"?"숨는 사람":"구경"} · 남은 ${alive}명`:`${me.w}승 · ${me.p}점 · ${n}명 접속${room&&!online?" · 연결 중":""}`;
  $("clock").hidden=G.ph==="wait"||G.ph==="end";$("phase").textContent={vote:"곧 시작",hide:"숨는 시간",seek:"찾는 시간"}[G.ph]||"";$("time").textContent=tm;$("clock").classList.toggle("hot",act&&left<=10);$("blindN").textContent=left;
- if(prac)$("info").textContent="연습 · 남은 "+alive+"명";const LB=screen==="lobby"?real().filter(p=>p.on&&p.s==="lobby"):[],rn=LB.filter(p=>p.go===G.r).length,rdy=me.go===G.r;$("go").hidden=act||G.ph==="end";$("go").textContent=rdy?"레디 취소":"레디!";$("go").classList.toggle("red",!rdy);$("force").hidden=!(G.ph==="wait"&&LB.length>1&&amHost()&&rdy);$("tipL").textContent=act?"친구들이 게임 중이에요. 구경하거나 조금만 기다려요":(G.ph==="vote"?left+"초 뒤 시작해요!":"레디 "+rn+" / "+LB.length+"명 · 모두 레디하면 시작")+"\n"+who(Math.min(LB.length,MAX_REAL));
- if(screen==="lobby"){const l=[{n:me.n,w:me.w,p:me.p,r:rdy},...peers().map(p=>({n:nm(p.presence.n),w:num(p.presence.w),p:num(p.presence.pt),r:p.presence.go===G.r}))].sort((a,b)=>b.p-a.p).slice(0,6),k=JSON.stringify(l);if(k!==boardK){boardK=k;$("bl").textContent="";for(const d of l){const v=document.createElement("div"),a=document.createElement("span"),b=document.createElement("span");a.textContent=d.n;b.textContent=!act&&d.r?"레디!":d.w+"승 "+d.p+"점";if(!act&&d.r)b.style.color="#8ff0a8";v.append(a,b);$("bl").append(v)}}}$("watch").hidden=!act;
+ if(prac)$("info").textContent="연습 · 남은 "+alive+"명";const LB=screen==="lobby"?real().filter(p=>p.on&&p.s==="lobby"):[],rn=LB.filter(p=>p.go===G.r).length,rdy=me.go===G.r;$("go").hidden=act||G.ph==="end";$("go").textContent=rdy?"레디 취소":"레디!";$("go").classList.toggle("red",!rdy);$("force").hidden=!(G.ph==="wait"&&LB.length>1&&amHost()&&rdy);$("tipL").textContent=act?"지금 게임 중: "+(peers().filter(p=>p.presence.s==="game").map(p=>nm(p.presence.n)).slice(0,5).join(", ")||"친구들")+"\n끝나면 같이 할 수 있어요. 구경도 돼요":(G.ph==="vote"?left+"초 뒤 시작해요!":"레디 "+rn+" / "+LB.length+"명 · 모두 레디하면 시작")+"\n"+who(Math.min(LB.length,MAX_REAL));
+ if(screen==="lobby"){const ST={game:"게임 중",watch:"구경 중",practice:"연습 중"},all=[{n:me.n,w:me.w,p:me.p,r:rdy},...peers().filter(p=>p.presence.s!=="entry").map(p=>({n:nm(p.presence.n),w:num(p.presence.w),p:num(p.presence.pt),r:p.presence.go===G.r,g:ST[p.presence.s]||""}))],l=all.sort((a,b)=>b.p-a.p).slice(0,8),k=JSON.stringify([l,all.length]);if(k!==boardK){boardK=k;$("board").firstChild.textContent="접속 중 "+all.length+"명";$("bl").textContent="";for(const d of l){const v=document.createElement("div"),a=document.createElement("span"),b=document.createElement("span");a.textContent=d.n;b.textContent=d.g?d.g:!act&&d.r?"레디!":d.w+"승 "+d.p+"점";if(d.g)b.style.color="#ffb3bd";else if(!act&&d.r)b.style.color="#8ff0a8";v.append(a,b);$("bl").append(v)}}}$("watch").hidden=!act;
  if(screen==="lobby"){const vs=MAPS.map((_,i)=>real().filter(p=>p.v===i).length);cards.forEach((c,i)=>{c.lastChild.textContent=vs[i]?vs[i]+"표":MAPS[i].t;c.setAttribute("aria-pressed",me.v===i)})}
  if(left!==lastSec){lastSec=left;if(screen==="game"&&act&&left<=5&&left>0)beep(660,.1);if(G.ph==="seek"&&screen==="game"&&left<SEEK_SEC&&left>0&&left%HINT_SEC===0)whistle()}
  const rl=me.rl>0;$("catch").disabled=rl;$("cT").textContent=rl?"장전":"쏘기";$("cA").textContent=rl?Math.ceil(me.rl)+"초":"●".repeat(me.am)+"○".repeat(MAG-me.am)}
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000);last=t;step(dt);
  models.forEach(m=>{m.g.visible=screen==="entry";if(m.g.visible)animC(m.c,.4,m.o,dt,false)});
  if(screen!=="entry"){ME.seek=role==="S";ME.look(me.look);ME.to(me.x,me.y,me.z,me.ry,dt,true);const mv=Math.hypot(joy.x,joy.y)>.12||key.KeyW||key.KeyA||key.KeyS||key.KeyD;if(mv&&me.look.o===4)me.look.o=0;ME.sp=mv?5:0;ME.stT=mv?0:ME.stT+dt;animC(ME.c,ME.sp,ME.o,dt,role==="H"&&ME.stT>1)}else ME.g.visible=false;
- camera(dt);cam.updateMatrixWorld();others(dt);tagAt(ME,me.n+" · "+(G&&me.go===G.r&&(G.ph==="wait"||G.ph==="vote")?"레디!":me.w+"승"),"me",screen==="lobby");
+ camera(dt);cam.updateMatrixWorld();others(dt);emoTick();tagAt(ME,me.n+" · "+(G&&me.go===G.r&&(G.ph==="wait"||G.ph==="vote")?"레디!":me.w+"승"),"me",screen==="lobby");
  fxStep(dt);
  for(let i=hints.length;i--;){const o=hints[i];o.s.position.y+=dt*.4;if((o.t-=dt)<0)scene.remove(o.s),hints.splice(i,1)}
- if((shT-=dt)<0)shT=.12,ren.shadowMap.needsUpdate=true;if((hudT-=dt)<0)hudT=.1,hud();
+ if((shT-=dt)<0)shT=.12,ren.shadowMap.needsUpdate=true;if((hudT-=dt)<0)hudT=.1,hud(),crew();
  ren.render(scene,cam)}
 show("entry");requestAnimationFrame(frame);
 setInterval(()=>{if(document.hidden&&entered)step(.05)},250);
