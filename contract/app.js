@@ -1,6 +1,7 @@
 'use strict';
 const getForm=async()=>{const r=await fetch('form.bin?v=1');if(!r.ok)throw 0;return new Uint8Array(await r.arrayBuffer())};
-/* 원 명단, 단가, 공급사 정보는 이 파일에 넣지 않는다. 로그인한 뒤 거래명세서 저장소에서 읽기만 하고, 계약서 내용은 쓰는 사람의 브라우저에만 둔다. */
+/* 원 명단, 단가, 공급사 정보는 이 파일에 넣지 않는다. 로그인한 뒤 거래명세서 저장소에서 읽는다.
+   계약서 내용은 같은 저장소의 config 칸에 bk_ct_ 로 시작하는 따로 된 문서로만 쓴다. bk_ 로 시작하는 문서는 거래명세서 사이트의 백업·되돌리기가 건드리지 않는다. */
 const API='https://script.google.com/macros/s/AKfycby2YEFs2tESf3DOzPPQ2CDfHdTVZM4LA65YCOv3oxIv8CDyq1oOaoSbDZ3bqMTr6sm6/exec';
 const WRAP='Up8g8UBuQr+FhXTa1tWu4o5RGf/lTvSWyBVkWw8YO0vHIKwNGSDI1t1e0HUGzC23GrrTQ+cxW01uFhJP';
 const KEY='edu-contract-1',MAIN='플러스에듀',AG=[3,4,5,6,7];
@@ -13,10 +14,44 @@ const pad=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${pad(d.getMon
 function defDates(){const n=new Date(),y=n.getMonth()>=8?n.getFullYear()+1:n.getFullYear();return{s:`${y}-03-02`,e:iso(new Date(y+1,2,0)),d:`${y}-03-02`}}
 const blank=()=>({docs:{},ov:{},sup:{},log:[],ph:['프로그램 구독 중 미수금 발생 시 프로그램 공급이 중단됩니다.','계약서는 2통을 작성하여 “갑”과 “을”이 각각 1부씩 보관한다.'],conf:defDates()});
 let S=blank(),FORM={},CL={},ORD={},MC={},tab='ct',find='',fs='',fst='',sel=new Set(),cur=null,undo=null,T='';
-const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY));if(v?.docs)S={...blank(),...v,conf:{...blank().conf,...v.conf}}}catch{}};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{say('저장하지 못했습니다. 시크릿 창이 아닌지 확인하세요')}};
+/* ---- 함께 쓰기 ----
+   내용을 '문서 → 칸' 으로 펼쳐 두고, 서버에서 받은 것(BASE)과 달라진 칸만 보낸다. 그래서 두 사람이 다른 칸을 고치면 둘 다 남는다 */
+const PK='edu-contract-pend',js=x=>JSON.stringify(x),copy=x=>JSON.parse(js(x));
+let D={},V={},RAW={},BASE={},lock=Promise.resolve(),ft=0,stale=false,down=false;
+const did=k=>{let a=0xdeadbeef,b=0x41c6ce57;for(const c of k){const n=c.codePointAt(0);a=Math.imul(a^n,2654435761);b=Math.imul(b^n,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return'bk_ct_'+(b>>>0).toString(36)+(a>>>0).toString(36)};
+const flat=S=>{const F={};for(const id in S.docs)F['d|'+id]=S.docs[id];for(const n in S.ov)F['o|'+n]=S.ov[n];for(const n in S.sup)F['s|'+n]=S.sup[n];F['c|']={...S.conf,ph:S.ph};for(const l of S.log)F['l|'+l.id]=l;return copy(F)};
+const unflat=F=>{const S=blank(),T={d:'docs',o:'ov',s:'sup'};F=copy(F);for(const k in F){const t=k[0],n=k.slice(2);if(T[t])S[T[t]][n]=F[k];else if(t==='l')S.log.push(F[k]);else if(t==='c'){const{ph,...c}=F[k];S.conf={...S.conf,...c};if(ph)S.ph=ph}}S.log.sort((a,b)=>b.at-a.at);return S};
+const diff=(a,b)=>{const P={};for(const k in a)if(!b[k])P[k]=null;for(const k in b){const x=a[k]||{},y=b[k];if(!a[k])P[k]={};for(const f of new Set([...Object.keys(x),...Object.keys(y)]))if(js(x[f])!==js(y[f]))(P[k]||={})[f]=y[f]??null}return P};
+const mix=(o,p)=>{if(!p)return null;const v={...o,...p};for(const f in v)if(v[f]==null)delete v[f];return v};
+const apply=(F,P)=>{F=copy(F);for(const k in P){const v=mix(F[k],P[k]);if(v)F[k]=v;else delete F[k]}return F};
+const pend=()=>diff(BASE,flat(S)),dirty=()=>Object.keys(pend()).length>0;
+const mark=(t,bad)=>{const e=$('#sv');e.textContent=t;e.style.color=bad?'var(--red)':''};
+const keep=()=>{const P=pend();try{Object.keys(P).length?localStorage.setItem(PK,js(P)):localStorage.removeItem(PK)}catch{}};
+const save=()=>{keep();if(!dirty())return;mark('저장하는 중');clearTimeout(ft);ft=setTimeout(flush,700)};
+const turn=f=>{const p=lock.then(f);lock=p.catch(()=>{});return p};
+const ask=async x=>{const r=await call({t:T,...x});if(r.error)throw r.error;return r};
+/* 서버에서 바뀐 것을 받아 내 것과 합친다. 화면에 보이는 것이 바뀌었으면 true */
+function take_(d){const was=js(RAW),P=pend();for(const c in d){D[c]=d[c].data;V[c]=d[c].v}if(d.clients||d.orders||d.config)names();
+  if(d.config){RAW={};for(const id in D.config)if(id.startsWith('bk_ct_')&&D.config[id]?.k)RAW[D.config[id].k]=D.config[id].v||{}}
+  BASE=apply(flat(blank()),RAW);S=unflat(apply(BASE,P));return was!==js(RAW)||!!(d.clients||d.orders)}
+const pull=()=>turn(async()=>{const r=await ask({a:'data',v:V});const ch=take_(r.d);if(!dirty())mark('모두에게 저장됨');if(ch)refresh()});
+const flush=()=>turn(async()=>{clearTimeout(ft);if(!dirty())return;
+  try{const r=await ask({a:'data',v:V}),ch=take_(r.d),P=pend(),W=Object.keys(P).map(k=>{const v=mix(RAW[k],P[k]);return{k,v,w:{c:'config',id:did(k),d:v&&{k,v}}}});
+    let g=[],z=0;const G=[];for(const x of W){const n=js(x.w).length;if(g.length&&z+n>3e5){G.push(g);g=[];z=0}g.push(x);z+=n}if(g.length)G.push(g);
+    for(const g of G){const o=await ask({a:'write',w:g.map(x=>x.w)}),now=flat(S);for(const x of g)if(x.v)RAW[x.k]=x.v;else delete RAW[x.k];
+      if(V.config===o.v?.config-1)V.config=o.v.config;BASE=apply(flat(blank()),RAW);S=unflat(now)}
+    keep();if(dirty()){ft=setTimeout(flush,700)}else mark('모두에게 저장됨');if(ch)refresh()}
+  catch(e){console.error(e);if(e==='login'){mark('로그인이 풀려 저장하지 못했습니다. 새로고침하세요',1)}else{mark('저장하지 못했습니다. 다시 시도하는 중',1);ft=setTimeout(flush,6000)}}});
+/* 다른 사람이 고친 것을 화면에 넣는다. 글을 쓰는 중이면 다 쓸 때까지 기다린다 */
+function refresh(){const a=document.activeElement;if(down||$('#dg').open||a?.matches('#pn textarea,#pn select,#pn input:not([type=checkbox]):not(#q),#dlg input,#dlg textarea,#dlg select')||(a?.id==='q'&&tab!=='ct')){stale=true;if(cur)preview();return}
+  stale=false;if(cur){const y=$('#bg').scrollTop;open_(cur);$('#bg').scrollTop=y}else if(tab==='ct'&&$('#ct')){document.querySelectorAll('[data-c]').forEach(i=>i.value=S.conf[i.dataset.c]);$('.ch h3').textContent=S.conf.s.slice(0,4)+'년 계약서';body()}else draw()}
+addEventListener('pointerdown',()=>down=true,true);for(const n of['pointerup','pointercancel'])addEventListener(n,()=>setTimeout(()=>down=false,60),true);
+setInterval(()=>{if(stale)refresh()},700);
+const look=()=>{if(T&&document.visibilityState==='visible')pull().catch(e=>{if(e==='login')mark('로그인이 풀렸습니다. 새로고침하세요',1)})};
+setInterval(look,15000);addEventListener('visibilitychange',look);
+addEventListener('beforeunload',e=>{if(T&&dirty())e.preventDefault()});
 let mt;const say=t=>{const m=$('#msg');m.textContent=t;m.hidden=false;clearTimeout(mt);mt=setTimeout(()=>m.hidden=true,4500)};
-const canUndo=(t,before)=>{undo=before;$('#msg').hidden=true;$('#un span').textContent=t;$('#un').hidden=false};
+const canUndo=(t,before)=>{undo=diff(flat(S),flat(JSON.parse(before)));$('#msg').hidden=true;$('#un span').textContent=t;$('#un').hidden=false};
 
 /* ---- 로그인: 거래명세서 사이트와 같은 비밀번호 ---- */
 const ls={get:()=>{try{return localStorage.getItem('t')}catch{return null}},set:v=>{try{v?localStorage.setItem('t',v):localStorage.removeItem('t')}catch{}}};
@@ -26,13 +61,19 @@ const dec=async(k,u)=>new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM'
 async function enter(t,k){
   const g=await dec(await dec(u8(k),u8(WRAP)),await getForm());
   FORM=JSON.parse(await new Response(new Blob([g]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
-  const r=await call({a:'data',t,v:{}});if(r.error)throw r.error;const D=Object.fromEntries(Object.entries(r.d).map(([c,x])=>[c,x.data]));
+  T=t;const r=await ask({a:'data',v:{}});S=blank();BASE=flat(S);take_(r.d);
+  /* 저장이 끝나기 전에 닫힌 내용과, 예전에 이 컴퓨터에만 있던 내용을 이어서 올린다 */
+  try{const P=JSON.parse(localStorage.getItem(PK)||'null');if(P)S=unflat(apply(BASE,P));
+    const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o?.docs){o.log=(o.log||[]).map((l,i)=>({...l,id:l.id||l.at.toString(36)+i}));const b=blank(),A=flat({...b,...o,conf:{...b.conf,...o.conf}}),Z=flat(b),N=flat(S),Q={};
+      for(const k in A)for(const f in A[k])if(js(A[k][f])!==js(Z[k]?.[f])&&RAW[k]?.[f]===undefined)(Q[k]||={})[f]=A[k][f];
+      S=unflat(apply(N,Q));keep();localStorage.setItem(KEY+'-old',js(o));localStorage.removeItem(KEY)}}catch(e){console.error(e)}
+  $('#gate').hidden=true;$('#app').hidden=false;mark('모두에게 저장됨');draw();save()}
+function names(){
   MC=D.config?.main||{};const tel={};for(const x of D.config?.roster?.list||[])tel[sq(x.name)]=x.tel;
   CL={};for(const c of Object.values(D.clients||{}))if(c.name&&!FORM[c.name])CL[c.name]={name:c.name,title:c.title||c.name,no:c.regNo||'',ceo:c.ceo||'',addr:c.addr||'',tel:c.tel||tel[sq(c.name)]||'',mail:c.email||'',items:c.items||[]};
   /* 주문서에서 원·상품마다 가장 최근 달의 연령을 뽑는다 */
   ORD={};for(const id of Object.keys(D.orders||{}).sort()){let L=[];try{L=JSON.parse(D.orders[id].d||'[]').flatMap(x=>x.lines||[])}catch{}const M={};for(const l of L)for(const[a,q]of l.ages||[]){const m=/^([3-7])세$/.exec(a);if(m&&q>0)(M[sq(l.name)+'|'+l.prod]||=new Set).add(+m[1])}for(const k in M)ORD[k]=[...M[k]].sort()}
-  T=t;load();$('#gate').hidden=true;$('#app').hidden=false;
-  $('#dl').innerHTML=[...new Set(Object.values(CL).flatMap(c=>c.items.map(i=>i.item)))].filter(Boolean).sort().map(x=>`<option value="${esc(x)}">`).join('');draw()}
+  $('#dl').innerHTML=[...new Set(Object.values(CL).flatMap(c=>c.items.map(i=>i.item)))].filter(Boolean).sort().map(x=>`<option value="${esc(x)}">`).join('')}
 (function gate(){const f=$('#gate form'),m=$('#gate .e'),b=f.b,tell=(t,e)=>{m.textContent=t;m.style.color=e?'':'var(--ink2)'},form=(t,e)=>{f.hidden=false;b.disabled=false;tell(t||'',e);f.p.focus()};
   const OFF='연결하지 못했습니다. 인터넷을 확인하고 다시 해 주세요.';
   f.onsubmit=async e=>{e.preventDefault();b.disabled=true;tell('확인하는 중');try{const r=await call({a:'login',pw:f.p.value});if(r.t){ls.set(r.t);f.p.value='';tell('원 명단을 가져오는 중');await enter(r.t,r.k);return}form(r.error==='wrong'?'비밀번호가 맞지 않습니다.':r.error==='wait'?'여러 번 틀렸습니다. 10분 뒤에 다시 해 주세요.':'들어가지 못했습니다. 잠시 뒤 다시 해 주세요.',1)}catch(x){console.error(x);form(OFF,1)}};
@@ -88,18 +129,22 @@ function mailBox(L){
   /* 빈칸이 있거나 이미 보낸 원은 꺼 둔 채로 보여 주고, 직접 켜야 나간다 */
   for(const x of G){x.no=[...new Set(x.L.flatMap(lack))];x.was=x.L.every(d=>d.sent);x.on=!x.no.length&&!x.was}
   const go=x=>x.on&&mails(x.to)&&x.st!=='보냄',okN=()=>G.filter(go).length,head=()=>{$('#dg h3').textContent=`메일 보내기 (${G.length}곳)`;$('#mg').textContent=run?'보내는 중':`${okN()}통 보내기`;$('#mg').disabled=run||!okN()};
-  const rows=()=>{$('#dg .sl').innerHTML=G.map((x,i)=>`<div><label class="chk"><input type="checkbox" data-on="${i}"${x.on?' checked':''}${run?' disabled':''}><b>${esc(x.n)}</b></label><input class="in${mails(x.to)?'':' bad'}" data-i="${i}" value="${esc(x.to)}" placeholder="메일 주소" aria-label="${esc(x.n)} 메일 주소"${run?' disabled':''}><span class="f" title="${esc(x.L.map(fname).join(', '))}">${esc(x.L.map(d=>d.sup).join(', '))} 계약서 ${x.L.length}장</span><span class="st">${x.st?`<span class="tag ${x.st==='보냄'?'ok':'bad'}">${x.st}</span>`:!mails(x.to)?'<span class="tag no">주소 없음</span>':x.no.length?`<span class="tag" title="${x.no.join(', ')}">${x.no[0]}${x.no.length>1?' 외 '+(x.no.length-1):''} 확인</span>`:x.was?'<span class="tag no">이미 보냄</span>':''}</span></div>`).join('');head()};rows();
+  const rows=()=>{$('#dg .sl').innerHTML=G.map((x,i)=>`<div><label class="chk"><input type="checkbox" data-on="${i}"${x.on?' checked':''}${run?' disabled':''}><b>${esc(x.n)}</b></label><input class="in${mails(x.to)?'':' bad'}" data-i="${i}" value="${esc(x.to)}" placeholder="메일 주소" aria-label="${esc(x.n)} 메일 주소"${run?' disabled':''}><span class="f" title="${esc(x.L.map(fname).join(', '))}">${esc(x.L.map(d=>d.sup).join(', '))} 계약서 ${x.L.length}장</span><span class="st">${x.st?`<span class="tag ${/보/.test(x.st)&&x.st!=='안 보냄'?'ok':'bad'}">${x.st}</span>`:!mails(x.to)?'<span class="tag no">주소 없음</span>':x.no.length?`<span class="tag" title="${x.no.join(', ')}">${x.no[0]}${x.no.length>1?' 외 '+(x.no.length-1):''} 확인</span>`:x.was?'<span class="tag no">이미 보냄</span>':''}</span></div>`).join('');head()};rows();
   $('#dg .sl').onchange=e=>{if(e.target.dataset.on){G[e.target.dataset.on].on=e.target.checked;return head()}const x=G[e.target.dataset.i];if(!x)return;x.to=e.target.value.trim();if(mails(x.to)){S.ov[x.n]={...S.ov[x.n],mail:x.to};save()}rows()};
   call({a:'quota',t:T}).then(r=>{if(r.left!=null&&!run)$('#mp').textContent+=` 오늘 ${r.left}명에게 더 보낼 수 있습니다.`}).catch(()=>{});
   $('#mx').onclick=()=>{if(run){stop=true;$('#mx').textContent='멈추는 중'}else{g.close();draw()}};g.oncancel=e=>{if(run)e.preventDefault()};
-  $('#mg').onclick=async()=>{if(run)return;run=true;stop=false;S.conf.subj=$('#ms').value;S.conf.body=$('#mb').value;save();$('#mx').textContent='멈추기';let n=0,why='';rows();
+  $('#mg').onclick=async()=>{if(run)return;run=true;stop=false;$('#mx').textContent='멈추기';let n=0,why='';rows();
+    /* 보내기 직전에 최신 내용을 받아, 그 사이 다른 사람이 보낸 원은 건너뛴다 */
+    try{await flush();await pull()}catch{run=false;$('#mx').textContent='닫기';$('#mp').textContent='최신 내용을 받지 못해 보내지 않았습니다. 인터넷을 확인하고 다시 눌러 주세요.';$('#mp').className='r';return rows()}
+    S.conf.subj=$('#ms').value;S.conf.body=$('#mb').value;save();
+    for(const x of G){const N=x.L.map(d=>one(d.id)||d);if(x.on&&N.some((d,i)=>d.sent&&d.sent.at!==x.L[i].sent?.at)){x.on=false;x.st='방금 보내짐'}x.L=N;x.c=N[0].c}
     for(const x of G){const to=mails(x.to);if(stop)break;if(!go(x))continue;x.st='보내는 중';rows();
       const sn=[...new Set(x.L.map(d=>d.sup))].join(', '),f=t=>t.replaceAll('{원명}',x.c.title).replaceAll('{공급사}',sn);let st='보냄',err='';
       try{const att=[];for(const d of x.L)att.push({filename:fname(d),mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',content:b64(await build(d))});
         let r;try{r=await call({a:'mail',t:T,to,name:MC.mailName||'',replyTo:mails(MC.reply)?.[0]||'',subject:f(S.conf.subj),body:f(S.conf.body),attachments:att})}catch{throw{un:1}}
         if(r.error)throw{code:r.error,message:r.detail}}
       catch(e){st=e.un?'확인 필요':'안 보냄';err=e.un?'보내졌는지 모릅니다. 보낸편지함을 확인하세요.':ERR[e.code]||e.message||'보내지 못했습니다.';why=err;if(e.un||e.code==='quota'||e.code==='login')stop=true}
-      x.st=st;if(st==='보냄')n++;const at=Date.now();S.log.unshift({at,n:x.n,to:x.to,f:x.L.map(fname),st,err});S.log=S.log.slice(0,1000);if(st==='보냄')for(const d of x.L)S.docs[d.id]={...S.docs[d.id],sent:{at,to:x.to}};save();rows()}
+      x.st=st;if(st==='보냄')n++;const at=Date.now();S.log.unshift({id:at.toString(36)+Math.random().toString(36).slice(2,6),at,n:x.n,to:x.to,f:x.L.map(fname),st,err});if(st==='보냄')for(const d of x.L)S.docs[d.id]={...S.docs[d.id],sent:{at,to:x.to}};save();rows()}
     run=false;$('#mx').textContent='닫기';$('#mp').textContent=`${n}통을 보냈습니다.${why?' '+why:''}`;$('#mp').className=why?'r':'';rows()};
   g.showModal()}
 
@@ -127,7 +172,8 @@ function readOld(ws){const A=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw
   const B=A.slice(i+1),R=k=>{for(const r of B){const j=r.findIndex((c,x)=>x>pi+2&&k.test(sq(c)));if(j>=0){const v=r.slice(j+1).find(c=>String(c).trim());if(v)return clean(v).replace(/\(인\)/,'').replace(/\s+/g,' ').trim()}}return''};
   const n=R(/^원명$/);if(!n)return null;const L=B.map(r=>r.slice(pi+1,pi+5).join(' ')).join(' '),s0=Object.keys(FORM).find(s=>L.includes(FORM[s].no))||'',P=A.flat().map(String).find(c=>/공급기간/.test(c))||'',D=[...P.matchAll(/(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/g)].map(m=>`${m[1]}-${pad(m[2])}-${pad(m[3])}`),W=xd(A.flat().map(String).find(c=>/작성일자/.test(c)));
   const o={};if(D[0])o.s=D[0];if(D[1])o.e=D[1];if(W)o.d=W;if(sp.length)o.sp=sp.join('\n');const c={};for(const[k,f]of[[/^원NO$/i,'no'],[/^주소$/,'addr'],[/^대표자$/,'ceo'],[/^TEL/i,'tel'],[/^E-?MAIL$/i,'mail']]){const v=R(k);if(v)c[f]=v}return[{n,s0,pr,o,c}]}
-async function take(files){const before=JSON.stringify(S),bad=[],odd=new Set;let n=0,k=0;say('읽는 중');
+const take=f=>turn(()=>take0(f));
+async function take0(files){const before=JSON.stringify(S),bad=[],odd=new Set;let n=0,k=0;say('읽는 중');
   for(const f of files){let hit=false;try{const wb=XLSX.read(await f.arrayBuffer());for(const s of wb.SheetNames){const ws=wb.Sheets[s];if(!ws['!ref'])continue;const L=readList(ws)||readOld(ws);if(!L)continue;hit=true;
       for(const g of L){const nm=who(g.n)||g.n.trim(),base=cli(nm),mine=all().filter(d=>d.n===nm);if(g.s0&&!supOf(g.s0))odd.add(g.s0);let s0=supOf(g.s0);const d=s0?mine.find(d=>d.sup===s0):mine.length===1?mine[0]:mine.find(d=>d.sup===MAIN);s0||=d?.sup||MAIN;
         const cc={};for(const f in g.c)if(sq(g.c[f])!==sq(base[f]))cc[f]=g.c[f];if(!CL[nm]&&!S.ov[nm]){k++;S.ov[nm]={}}if(Object.keys(cc).length)S.ov[nm]={...S.ov[nm],...cc};
@@ -153,7 +199,7 @@ const CF=[['title','계약서에 넣을 원명'],['no','등록번호'],['ceo','�
 function vCl(){const N=[...new Set([...Object.keys(CL),...Object.keys(S.ov)])].sort((a,b)=>a.localeCompare(b,'ko')).filter(n=>!find||sq(n).includes(sq(find)));
   $('#pn').innerHTML=`<div class="card"><div class="ch"><div><h3>거래원 ${N.length}곳</h3><p>거래명세서 사이트의 거래원 명단입니다. 여기서 고치면 계약서에만 반영되고 거래명세서 사이트는 바뀌지 않습니다</p></div></div><div class="bar"><input class="in" id="q" type="search" placeholder="원 찾기" value="${esc(find)}" aria-label="찾기"></div><div class="tw"><table class="t"><thead><tr><th>원</th>${CF.map(f=>`<th>${f[1]}</th>`).join('')}</tr></thead><tbody>${N.map(n=>{const c=cli(n);return`<tr data-n0="${esc(n)}"><td><b>${esc(n)}</b></td>${CF.map(([k,l])=>`<td class="x"><input class="ed" data-k="${k}" value="${esc(c[k])}" placeholder="${l}" aria-label="${esc(n)} ${l}" style="min-width:${k==='addr'?270:k==='mail'?190:110}px"></td>`).join('')}</tr>`}).join('')||'<tr><td class="none" colspan="7">찾는 원이 없습니다</td></tr>'}</tbody></table></div></div>`}
 function vSp(){$('#pn').innerHTML=`<div class="card"><div class="ch"><div><h3>공급사</h3><p>여기 적은 내용이 그 회사의 모든 계약서에 들어갑니다. 도장과 디자인은 서식에 들어 있습니다</p></div></div><div class="sg">${Object.keys(FORM).map(n=>{const s=sup(n);return`<div data-s="${esc(n)}"><h4>${esc(n)}</h4>${[['ceo','대표자'],['no','사업자번호'],['addr','주소'],['tel','연락처'],['mail','메일'],['bank','계좌번호']].map(([k,l])=>`<label>${l}<input class="in" data-k="${k}" value="${esc(s[k])}"></label>`).join('')}${s.note?`<p>${esc(s.note)}</p>`:''}</div>`}).join('')}</div></div>`}
-function vLg(){$('#pn').innerHTML=`<div class="card"><div class="ch"><div><h3>보낸 내역</h3><p>이 컴퓨터에서 보낸 계약서 메일입니다</p></div></div><div class="tw"><table class="t"><thead><tr><th>보낸 때</th><th>원</th><th>받는 주소</th><th>파일</th><th>결과</th></tr></thead><tbody>${S.log.map(l=>`<tr><td>${when(l.at)}</td><td>${esc(l.n)}</td><td>${esc(l.to)}</td><td>${esc(l.f.join(', '))}</td><td><span class="tag ${l.st==='보냄'?'ok':'bad'}">${l.st}</span> ${esc(l.err)}</td></tr>`).join('')||'<tr><td class="none" colspan="5">아직 보낸 메일이 없습니다</td></tr>'}</tbody></table></div></div>`}
+function vLg(){$('#pn').innerHTML=`<div class="card"><div class="ch"><div><h3>보낸 내역</h3><p>이 사이트에서 보낸 계약서 메일입니다. 누가 보냈든 모두 나옵니다</p></div></div><div class="tw"><table class="t"><thead><tr><th>보낸 때</th><th>원</th><th>받는 주소</th><th>파일</th><th>결과</th></tr></thead><tbody>${S.log.map(l=>`<tr><td>${when(l.at)}</td><td>${esc(l.n)}</td><td>${esc(l.to)}</td><td>${esc(l.f.join(', '))}</td><td><span class="tag ${l.st==='보냄'?'ok':'bad'}">${l.st}</span> ${esc(l.err)}</td></tr>`).join('')||'<tr><td class="none" colspan="5">아직 보낸 메일이 없습니다</td></tr>'}</tbody></table></div></div>`}
 
 /* ---- 계약서 한 장 고치기 ---- */
 let pt;const preview=()=>{clearTimeout(pt);pt=setTimeout(async()=>{const id=cur,d=one(id),b=$('.pv>div');if(!d||!b)return;const e=document.createElement('div');try{await show(d,e);if(cur===id){const y=b.scrollTop;b.replaceChildren(...e.childNodes);b.scrollTop=y}}catch(x){console.error(x);b.textContent='미리보기를 만들지 못했습니다'}},250)};
@@ -198,7 +244,7 @@ function add(){const g=$('#dg');g.innerHTML=`<h3>계약서 추가</h3><p>명단�
   $('#ax').onclick=()=>g.close();$('#ao').onclick=()=>{const v=$('#an').value.trim(),s=$('#as').value;if(!v)return $('#an').focus();const n=who(v)||v,h=all().find(d=>d.n===n&&d.sup===s);g.close();if(h){say('이미 있는 계약서를 열었습니다');return open_(h.id)}if(!CL[n]&&!S.ov[n])S.ov[n]={};let id=n+'|'+s;if(all().some(d=>d.id===id))id+='|'+Date.now().toString(36);S.docs[id]={add:true,n,sup:s,pr:[]};save();draw();open_(id)};g.showModal();$('#an').focus()}
 function many(L){const g=$('#dg');g.innerHTML=`<h3>계약서 ${L.length}장에 한번에 넣기</h3><p>적은 칸만 들어갑니다. 비운 칸은 그대로 둡니다.</p><label class="fl">특약사항<textarea class="in" id="b1" rows="3"></textarea></label><label class="fl">기타사항<textarea class="in" id="b2" rows="3"></textarea></label><label class="chk"><input type="checkbox" id="b3"> 원래 있던 내용을 지우고 바꾸기</label><div class="ba"><button class="btn" id="ax">취소</button><button class="btn pri" id="ao">넣기</button></div>`;
   $('#ax').onclick=()=>g.close();$('#ao').onclick=()=>{const a=$('#b1').value.trim(),b=$('#b2').value.trim(),r=$('#b3').checked,was=JSON.stringify(S);if(!a&&!b)return $('#b1').focus();const mix=(o,v)=>r?v:v.split('\n').reduce(addT,o);for(const d of L)S.docs[d.id]={...S.docs[d.id],...(a?{sp:mix(d.sp,a)}:{}),...(b?{et:mix(d.et,b)}:{})};save();g.close();body();canUndo(`계약서 ${L.length}장에 넣었습니다`,was)};g.showModal()}
-$('#ub').onclick=()=>{if(undo){S=JSON.parse(undo);undo=null;save();draw()}$('#un').hidden=true;say('되돌렸습니다')};$('#uc').onclick=()=>{$('#un').hidden=true;undo=null};
+$('#ub').onclick=()=>{if(undo){S=unflat(apply(flat(S),undo));undo=null;save();draw()}$('#un').hidden=true;say('되돌렸습니다')};$('#uc').onclick=()=>{$('#un').hidden=true;undo=null};
 $('#f1').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)take(f)};
 const hasF=e=>[...e.dataTransfer?.types||[]].includes('Files');
 addEventListener('dragover',e=>{if(hasF(e)){e.preventDefault();document.body.classList.add('fdrop')}});addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('fdrop')});
