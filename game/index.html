@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko" data-v="1798413300"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>천재썸 카멜레온</title><meta name="description" content="로그인 없이 바로 하는 3D 숨바꼭질. 사물로 변신해 숨고, 물감총으로 찾아요."><meta property="og:title" content="천재썸 카멜레온"><meta property="og:description" content="로그인 없이 바로 같이 해요! 3D 숨바꼭질"><meta name="theme-color" content="#5cc4d6"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ffd23f'/%3E%3Ccircle cx='11' cy='16' r='3'/%3E%3Ccircle cx='21' cy='16' r='3'/%3E%3C/svg%3E"><style>html{padding-top:env(safe-area-inset-top,0px)}body{margin:0}[hidden]{display:none!important}</style></head><body>
+<!doctype html><html lang="ko" data-v="1798458645"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>천재썸 카멜레온</title><meta name="description" content="로그인 없이 바로 하는 3D 숨바꼭질. 사물로 변신해 숨고, 물감총으로 찾아요."><meta property="og:title" content="천재썸 카멜레온"><meta property="og:description" content="로그인 없이 바로 같이 해요! 3D 숨바꼭질"><meta name="theme-color" content="#5cc4d6"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ffd23f'/%3E%3Ccircle cx='11' cy='16' r='3'/%3E%3Ccircle cx='21' cy='16' r='3'/%3E%3C/svg%3E"><style>html{padding-top:env(safe-area-inset-top,0px)}body{margin:0}[hidden]{display:none!important}</style></head><body>
 <style>
 :root{color-scheme:light;--ink:#4a2b1d;--soft:#55697d;--red:#ff4f5e;--redd:#c92f42;--sun:#ffd23f;--sund:#d39c00;--aqua:#1fa9b8;--aquad:#127482;--disp:"Jua","Apple SD Gothic Neo",sans-serif;
 --gl:max(12px,env(safe-area-inset-left,0px));--gr:max(12px,env(safe-area-inset-right,0px));--gb:max(12px,env(safe-area-inset-bottom,0px))}
@@ -209,7 +209,7 @@ li{background:#ffe9bd;border:3px solid #e3bd7d;border-radius:16px;font-size:20px
   <li><b>4</b><p><strong>1분 동안 숨기</strong>사물로 변신하거나 몸을 색칠하고 가만히 있어요.</p></li>
   <li><b>5</b><p><strong>술래는 총으로 찾기</strong>동그라미로 겨누고 쏘기! 다섯 발 쏘면 4초 동안 장전해요.</p></li>
   <li><b>6</b><p><strong>끝까지 숨으면 1승</strong>포인트 100점도 받아요.</p></li></ol>
-  <p class="hint">휴대폰은 왼쪽 조이스틱으로 걷고 화면을 밀어 둘러봐요. 두 손가락으로 벌리거나 오므리면 가까이, 멀리 봐요. 컴퓨터는 WASD로 걷고, 스페이스로 점프, 클릭으로 쏘고, 마우스 휠로 줌해요.</p>
+  <p class="hint">휴대폰은 왼쪽 조이스틱으로 걷고 화면을 밀어 둘러봐요. 두 손가락으로 벌리거나 오므리면 가까이, 멀리 봐요. 컴퓨터는 방향키로 걷고, 스페이스로 점프, 클릭으로 쏘고, 마우스 휠로 줌해요.</p>
   <div class="row"><button id="howP" style="flex:1">연습 먼저</button><button id="howX" class="red" style="flex:1">알겠어요</button></div></div></div>
  <div id="crew" hidden aria-label="같이 하는 사람"></div>
  <div id="emP" class="mid" hidden><div class="panel"><h2>이모티콘 보내기</h2><div id="emG"></div><div class="row"><button id="dance" class="sun" style="flex:1">춤추기</button><button id="emX" style="flex:1">닫기</button></div></div></div>
@@ -224,8 +224,8 @@ li{background:#ffe9bd;border:3px solid #e3bd7d;border-radius:16px;font-size:20px
 <div id="pwD" class="mid" hidden><div class="panel"><h2>천재 비밀번호</h2><p>천재 이름은 비밀번호를 아는 사람만 쓸 수 있어요.</p><input id="pw" type="password" inputmode="numeric" autocomplete="off" aria-label="천재 비밀번호"><p id="pwE" role="status"></p><div class="row"><button id="pwX" style="flex:1">닫기</button><button id="pwGo" class="red" style="flex:2">확인</button></div></div></div>
 <script src="three.min.js"></script>
 <script src="mqtt.min.js"></script>
-<script src="lock.js?v=1798413300"></script>
-<script src="net.js?v=1798413300"></script>
+<script src="lock.js?v=1798458645"></script>
+<script src="net.js?v=1798458645"></script>
 <script>
 {
 /* ===== 게임 설정: 여기 숫자만 바꾸면 돼요 ===== */
@@ -658,7 +658,7 @@ let dr=null;cv.onpointerdown=e=>{if(dr)return;document.activeElement?.blur?.();c
 const lk=()=>document.pointerLockElement===cv;document.addEventListener("mousemove",e=>{if(!lk())return;yaw-=e.movementX*.0032;pit=clamp(pit+e.movementY*.0028,-.35,1.25)});
 cv.onpointermove=e=>{if(lk()||!dr||e.pointerId!==dr.i)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;dr.x=e.clientX;dr.y=e.clientY;dr.m+=Math.abs(dx)+Math.abs(dy);if(dr.m>6)yaw-=dx*.0065,pit=clamp(pit+dy*.005,-.35,1.25)};
 cv.onpointerup=e=>{if(!dr||e.pointerId!==dr.i)return;const tap=dr.m<=6;dr=null;if(!tap)return;if(role==="S"&&G&&G.ph==="seek"&&e.pointerType==="mouse"&&!lk())try{const q=cv.requestPointerLock();q&&q.catch&&q.catch(()=>{})}catch(x){}if(picking)drop(e);else if(role==="S"&&e.pointerType==="mouse")grab()};cv.onpointercancel=()=>dr=null;
-addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;key[e.code]=1;if(e.code==="Space"){e.preventDefault();jump()}if(e.repeat)return;if(e.code==="KeyE"||e.code==="KeyF")grab()});addEventListener("keyup",e=>key[e.code]=0);addEventListener("blur",()=>{for(const k in key)key[k]=0});
+addEventListener("keydown",e=>{const ar=e.code.startsWith("Arrow");if(e.target.tagName==="INPUT"){if(!(ar&&e.target.id==="chI"&&!e.target.value&&!e.isComposing))return;e.target.blur()}if(ar&&screen!=="entry"&&document.querySelectorAll(".mid:not([hidden])").length===0)e.preventDefault();key[e.code]=1;if(e.code==="Space"){e.preventDefault();jump()}if(e.repeat)return;if(e.code==="KeyE"||e.code==="KeyF")grab()});addEventListener("keyup",e=>key[e.code]=0);addEventListener("blur",()=>{for(const k in key)key[k]=0});
 function jump(){if(me.gr&&screen!=="entry")me.vy=8,me.gr=false}
 $("jump").onpointerdown=jump;$("catch").onpointerdown=()=>grab();
 const rc=new T.Raycaster();
@@ -782,7 +782,7 @@ let boardK="";function hud(){
  const rl=me.rl>0;$("catch").disabled=rl;$("cT").textContent=rl?"장전":"쏘기";$("cA").textContent=rl?Math.ceil(me.rl)+"초":"●".repeat(me.am)+"○".repeat(MAG-me.am)}
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000);last=t;step(dt);
  models.forEach(m=>{m.g.visible=screen==="entry";if(m.g.visible)animC(m.c,.4,m.o,dt,false)});
- if(screen!=="entry"){ME.seek=role==="S";ME.look(me.look);ME.to(me.x,me.y,me.z,me.ry,dt,true);const mv=Math.hypot(joy.x,joy.y)>.12||key.KeyW||key.KeyA||key.KeyS||key.KeyD;if(mv&&me.look.o===4)me.look.o=0;ME.sp=mv?5:0;ME.stT=mv?0:ME.stT+dt;animC(ME.c,ME.sp,ME.o,dt,role==="H"&&ME.stT>1)}else ME.g.visible=false;
+ if(screen!=="entry"){ME.seek=role==="S";ME.look(me.look);ME.to(me.x,me.y,me.z,me.ry,dt,true);const mv=Math.hypot(joy.x,joy.y)>.12||["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowLeft","ArrowDown","ArrowRight"].some(k=>key[k]);if(mv&&me.look.o===4)me.look.o=0;ME.sp=mv?5:0;ME.stT=mv?0:ME.stT+dt;animC(ME.c,ME.sp,ME.o,dt,role==="H"&&ME.stT>1)}else ME.g.visible=false;
  camera(dt);cam.updateMatrixWorld();others(dt);emoTick();tagAt(ME,me.n+" · "+(G&&me.go===G.r&&(G.ph==="wait"||G.ph==="vote")?"레디!":me.w+"승"),"me",screen==="lobby");
  fxStep(dt);
  for(let i=hints.length;i--;){const o=hints[i];o.s.position.y+=dt*.4;if((o.t-=dt)<0)scene.remove(o.s),hints.splice(i,1)}
