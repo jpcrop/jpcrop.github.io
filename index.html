@@ -78,6 +78,22 @@ mark.hit{background:#e6f2e8;color:#1f5a2c;border-radius:3px;padding:0 1px}
 .pill.new{background:#fff2cc;color:#8a6d12}.pill.gone{background:#eee9df;color:var(--ink2)}
 tr.newrow td{background:#fff2cc}
 .badge.newb{background:#fff2cc;color:#8a6d12}
+.vtab .sales{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:750;letter-spacing:-0.03em;color:#1a3a73}
+.vtab .sales i{width:20px;height:20px;position:relative;display:inline-block}
+.vtab .sales i:before,.vtab .sales i:after{content:"";position:absolute;bottom:2px;width:5px;border-radius:2px;background:#1a3a73}
+.vtab .sales i:before{left:3px;height:9px;box-shadow:7px -5px 0 #3b62b0}
+.vtab .sales i:after{right:1px;height:17px;background:#7d9bd6}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{border:1px solid var(--line2);background:var(--card);border-radius:7px;padding:4px 10px;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink2)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.flist{display:flex;flex-direction:column;gap:4px;padding:12px 24px;border-bottom:1px solid var(--line);font-size:12.5px}
+.flist .ok{color:var(--ink2)} .flist .no{color:#9a3d12}
+table.pv td.site{font-weight:600}
+table.pv td.zero{color:var(--ink3)}
+table.pv tr.gt td{position:sticky;bottom:0}
+.rm{border:0;background:none;color:var(--ink3);cursor:pointer;font-size:12px}
+.rm:hover{color:#9a3d12}
+.store-note{padding:10px 24px;font-size:12px;color:var(--ink3);border-top:1px solid var(--line)}
 .subtabs{display:none;border-bottom:1px solid var(--line);background:#f1f6f1}
 .subtabs.on{display:block}
 .subtabs .wrap{display:flex;align-items:center;gap:8px;height:52px}
@@ -235,6 +251,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     <span class="vdiv" aria-hidden="true"></span>
     <button class="vtab" data-v="eco" title="친환경 품목만 보기"><span class="eco"><i></i>친환경</span><span class="cnt"></span></button>
     <button class="vtab" data-v="mon" title="월별 사용품목 비교"><span class="mon"><i></i>월별 사용품목</span><span class="cnt"></span></button>
+    <button class="vtab" data-v="sales" title="원별·월별 매출현황"><span class="sales"><i></i>매출현황</span><span class="cnt"></span></button>
   </div>
 </nav>
 <div class="subtabs" id="subtabs" aria-label="친환경 거래처">
@@ -282,6 +299,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <script src="core.js?v=20261221c"></script>
 <script src="eco.js?v=20261221c"></script>
 <script src="mon.js?v=20261223b"></script>
+<script src="sales.js?v=20261229a"></script>
 <script>
 (function(){
   var $ = function(s){return document.querySelector(s)};
@@ -339,6 +357,17 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         ['일자별 소계','수량·주문금액·부가세·합계를 바로 앞 소계 다음 행부터 합산'],
         ['총계','마지막 행에 일자별 소계의 합'],
         ['원본 열','원본 주문금액(P열)은 숨김 · 원본 .xls 그대로 넣으면 결과는 .xlsx']]}
+    ,sales:{name:'매출현황', short:'매출현황', engine:'sales', noRate:true, rate:100,
+      h1:'거래명세서 원본을 넣으면<br>원별 · 월별 매출이 쌓입니다.',
+      intro:'웰스토리·CJ프레시웨이·신세계푸드 거래명세서 원본을 여러 개 한꺼번에 넣으세요. 거래처를 알아서 구분해 각 탭의 단가 배율로 가공한 금액을 원별·월별로 모아 보여 줍니다.',
+      drop:'거래명세서 원본 파일들을 여기에 끌어다 놓으세요',
+      rules:[
+        ['거래처 자동 구분','파일 내용을 보고 웰스토리 · CJ프레시웨이 · 신세계푸드를 알아서 구분'],
+        ['매출 금액','각 거래처 탭과 같은 규칙·배율로 가공한 공급가액 · 세액 · 합계'],
+        ['원 · 월','파일 안 사업장 이름과 입고일자로 원과 월을 정함'],
+        ['매입 · 차익','원본 거래명세서 합계를 매입으로, 매출 합계 − 매입을 차익으로 계산'],
+        ['같은 파일 다시','같은 거래처·원·월을 다시 넣으면 새 금액으로 바꿈 (중복 없음)'],
+        ['엑셀로 받기','매출 합계 · 공급가액 · 차익 원별×월별 표와 상세 목록']]}
     ,mon:{name:'월별 사용품목', short:'월별 사용품목', engine:'mon', noRate:true, rate:100,
       h1:'이번 달 주문 품목을<br>지난달과 바로 비교합니다.',
       intro:'웰스토리 월별 발주품목 엑셀 파일에 이번 달 주문 내역 시트를 붙여 넣고 그대로 넣으세요. 품목코드로 바로 앞 달과 비교해 새로 생긴 품목과 없어진 품목을 나눠 보여 줍니다.',
@@ -384,7 +413,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     $('#rate').value = r0 || String(VENDORS[v].rate);
     renderIntro(); renderRules(); syncRateText();
     if(!noHash){ try{ history.replaceState(null,'',location.pathname+location.search+'#'+v); }catch(e){} }
-    if(jobs.length) render(); else { $('#results').classList.remove('on'); $('#view').innerHTML=''; $('#files').innerHTML=''; }
+    if(jobs.length || (v==='sales' && salesLoad().length)) render(); else { $('#results').classList.remove('on'); $('#view').innerHTML=''; $('#files').innerHTML=''; }
   }
   var lastEco = 'eco';
   document.querySelectorAll('.vtab').forEach(function(b){ b.onclick=function(){ setVendor(b.dataset.v==='eco' ? lastEco : b.dataset.v); }; });
@@ -395,6 +424,27 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
   function syncRateText(){ document.querySelectorAll('.rateTxt').forEach(function(e){e.textContent = rate()}); }
   function rate(){ var v = parseFloat($('#rate').value); return isFinite(v) && v>0 ? v : VENDORS[vendor].rate; }
+  // ---- 매출현황 ----
+  var SALES_KEY='sales.records.v1';
+  function salesLoad(){ try{ return JSON.parse(localStorage.getItem(SALES_KEY)||'[]')||[]; }catch(e){ return salesMem||[]; } }
+  var salesMem=null;
+  function salesSave(list){ salesMem=list; try{ localStorage.setItem(SALES_KEY, JSON.stringify(list)); }catch(e){} }
+  function rateOf(v){ var x=null; try{ x=parseFloat(localStorage.getItem('rate.v2:'+v)); }catch(e){} return isFinite(x)&&x>0 ? x : VENDORS[v].rate; }
+  var salesUI={metric:'total', vendor:'all'};
+  function runSales(job, buf){
+    var libs={load:loadLibs};
+    return loadLibs().then(function(){ return SalesBook.sniff(buf, job.name, libs); }).then(function(sn){
+      if(sn.skip) throw new Error(sn.skip);
+      var v=sn.vendor, V=VENDORS[v], p;
+      if(v==='cj') p=loadLibs().then(function(){ return CJProcessor.process(new Uint8Array(buf),{rate:rateOf(v), vendorName:V.short}); });
+      else p=StatementProcessor.process(buf,{rate:rateOf(v), vatIncluded:!!V.vat, sumNewPrice:!!V.sumPrice, vendorName:V.short});
+      return p.then(function(res){
+        var rec=SalesBook.toRecord(res, v, job.name);
+        var list=salesLoad().filter(function(x){ return x.key!==rec.key; }); list.push(rec); salesSave(list);
+        return {sales:true, record:rec, file:new Blob([])};
+      });
+    });
+  }
   var libsP = null;
   function loadScript(src){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=function(){rej(new Error('필요한 프로그램을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'))}; document.head.appendChild(s); }); }
   function loadLibs(){ if(!libsP) libsP = Promise.all([loadScript('lib/xlsx.full.min.js'), loadScript('lib/exceljs.min.js'), loadScript('cj.js?v=20261221c'), loadScript('cjeco.js?v=20261223a')]); return libsP; }
@@ -432,6 +482,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   function run(job){
     return job.file.arrayBuffer().then(function(buf){
       var V=VENDORS[job.vendor];
+      if (V.engine==='sales') return runSales(job, buf);
       if (V.engine==='mon') { if (/\.xls$/i.test(job.name)) throw new Error('예전 엑셀 형식(.xls) 파일이에요. 엑셀에서 "다른 이름으로 저장 → Excel 통합 문서(.xlsx)"로 저장한 뒤 넣어 주세요.'); return MonthlyDiff.process(buf,{target:job.target}); }
       if (V.engine==='eco') { if (/\.xls$/i.test(job.name)) throw new Error('예전 엑셀 형식(.xls) 파일이에요. 엑셀에서 "다른 이름으로 저장 → Excel 통합 문서(.xlsx)"로 저장한 뒤 넣어 주세요.'); return EcoFilter.process(buf,{rate:rate()}); }
       if (V.engine==='cjeco') return loadLibs().then(function(){ return CJEcoProcessor.process(new Uint8Array(buf),{rate:rate()}); });
@@ -452,6 +503,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       if(e.target.dataset.rm!=null){ var k=+e.target.dataset.rm; jobs.splice(k,1); if(active>=jobs.length) active=jobs.length-1; if(!jobs.length){$('#results').classList.remove('on');counts();return;} render(); return; }
       active=+b.dataset.i; dayFilter=null; render(); } });
     var all = $('#dlAll'); if(all) all.onclick=function(){ jobs.forEach(function(j,i){ if(j.url) setTimeout(function(){ download(j); }, i*400); }); };
+    if(vendor==='sales'){ renderSales(); return; }
     var j = jobs[active]; if(!j) return;
     if(j.res && j.res.eco){ renderEco(j); return; }
     if(j.res && j.res.monthly){ renderMon(j); return; }
@@ -507,6 +559,75 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   setVendor((location.hash||'').replace('#',''), true);
   window.addEventListener('hashchange', function(){ var h=(location.hash||'').replace('#',''); if(h!==vendor) setVendor(h, true); });
   function hl(s, words){ var out=esc(s); words.forEach(function(w){ out = out.split(esc(w)).join('<mark class="hit">'+esc(w)+'</mark>'); }); return out; }
+  function renderSales(){
+    $('#files').innerHTML='';
+    var all=salesLoad();
+    var recs=all.filter(function(r){ return salesUI.vendor==='all' || r.vendor===salesUI.vendor; });
+    var sites=Array.from(new Set(recs.map(function(r){return r.site}))).sort();
+    var months=Array.from(new Set(recs.map(function(r){return r.month}))).sort();
+    var M=salesUI.metric, val=function(r){ return M==='profit' ? r.total-r.cost : r[M]; };
+    var T=recs.reduce(function(a,r){ a.total+=r.total; a.supply+=r.supply; a.cost+=r.cost; a.tax+=r.tax; return a; },{total:0,supply:0,cost:0,tax:0});
+    var mLabel=function(m){ var a=m.split('-'); return a.length===2 ? (+a[1])+'월' : m; };
+    var h='';
+    if(jobs.length){
+      h+='<div class="sheet" style="margin-bottom:14px"><div class="flist">'+jobs.map(function(j){
+        if(j.err) return '<div class="no">✕ '+esc(j.name)+' — '+esc(j.err)+'</div>';
+        if(!j.res) return '<div class="ok">… '+esc(j.name)+'</div>';
+        var r=j.res.record; return '<div class="ok">✓ '+esc(j.name)+' → <b>'+esc(r.site)+'</b> · '+esc(r.month)+' · '+esc(SalesBook.VNAME[r.vendor])+' · 매출 '+won(r.total)+'원</div>';
+      }).join('')+'</div></div>';
+    }
+    h+='<div class="sheet" id="sheet">';
+    h+='<div class="sheet-head"><div><div class="t">식자재 · 원별 월별</div><h3>매출현황</h3><div class="fn">저장된 기록 '+all.length+'건</div></div>'
+      +'<div class="actions"><button class="btn" id="sclear">기록 지우기</button><button class="btn primary" id="sdl"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></svg>엑셀로 받기</button></div></div>';
+    if(!all.length){ h+='<div class="err-box" style="color:var(--ink2)">아직 기록이 없어요. 위에 거래명세서 원본을 넣어 주세요.</div></div>'; $('#view').innerHTML=h; wireSales(); return; }
+    var margin = T.total ? Math.round((T.total-T.cost)/T.total*1000)/10 : 0;
+    h+='<div class="stats">'
+      + st('기간', months.length? mLabel(months[0])+(months.length>1?' – '+mLabel(months[months.length-1]):'') : '-', months.length? months[0].slice(0,4)+'년 · '+months.length+'개월':'')
+      + st('원', sites.length+'곳', recs.length+'건')
+      + st('매출 합계', won(T.total), '부가세 포함', true)
+      + st('공급가액', won(T.supply), '세액 '+won(T.tax))
+      + st('매입(원본)', won(T.cost), '거래명세서 원본 합계')
+      + st('차익', won(T.total-T.cost), '매출 대비 '+margin+'%')
+      + '</div>';
+    h+='<div class="toolbar"><div class="chips">'+[['total','매출 합계'],['supply','공급가액'],['cost','매입'],['profit','차익']].map(function(x){ return '<button class="chip'+(M===x[0]?' on':'')+'" data-m="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div><span class="sp"></span>'
+      +'<div class="chips">'+[['all','전체'],['welstory','웰스토리'],['cj','CJ프레시웨이'],['shinsegae','신세계푸드']].map(function(x){ return '<button class="chip'+(salesUI.vendor===x[0]?' on':'')+'" data-vf="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div></div>';
+    h+='<div class="tbl-wrap"><table class="pv"><thead><tr><th class="l">원</th>'+months.map(function(m){ return '<th>'+esc(mLabel(m))+'<span class="col">'+esc(m.slice(0,4))+'</span></th>'; }).join('')+'<th>합계</th></tr></thead><tbody>';
+    var colT=months.map(function(){return 0}), grandT=0;
+    sites.forEach(function(sn){
+      var rowT=0;
+      h+='<tr><td class="l site">'+esc(sn)+'</td>'+months.map(function(m,i){
+        var rs=recs.filter(function(r){ return r.site===sn && r.month===m; });
+        if(!rs.length) return '<td class="zero">–</td>';
+        var v=rs.reduce(function(a,r){return a+val(r)},0); rowT+=v; colT[i]+=v;
+        return '<td title="'+esc(rs.map(function(r){return SalesBook.VNAME[r.vendor]+' '+won(val(r))}).join(' / '))+'">'+won(v)+'</td>';
+      }).join('')+'<td><b>'+won(rowT)+'</b></td></tr>';
+      grandT+=rowT;
+    });
+    h+='<tr class="gt"><td class="lbl">합계</td>'+colT.map(function(v){return '<td>'+won(v)+'</td>'}).join('')+'<td>'+won(grandT)+'</td></tr></tbody></table></div>';
+    h+='<div class="mtitle"><h4>상세</h4><span>파일별 기록 · 같은 거래처·원·월을 다시 넣으면 새 금액으로 바뀌어요</span></div>';
+    h+='<div class="tbl-wrap" style="max-height:none"><table><thead><tr><th class="l">월</th><th class="l">원</th><th class="l">거래처</th><th>배율</th><th>품목</th><th>공급가액</th><th>세액</th><th>매출 합계</th><th>매입(원본)</th><th>차익</th><th></th></tr></thead><tbody>';
+    recs.slice().sort(function(a,b){ return a.month<b.month?-1:a.month>b.month?1:a.site.localeCompare(b.site); }).forEach(function(r){
+      h+='<tr><td class="l muted">'+esc(r.month)+'</td><td class="l">'+esc(r.site)+'</td><td class="l muted">'+esc(SalesBook.VNAME[r.vendor])+'</td><td class="muted">'+r.rate+'%</td><td class="muted">'+r.items+'</td><td>'+won(r.supply)+'</td><td class="muted">'+won(r.tax)+'</td><td><b>'+won(r.total)+'</b></td><td class="muted">'+won(r.cost)+'</td><td>'+won(r.total-r.cost)+'</td><td><button class="rm" data-k="'+esc(r.key)+'" title="이 기록 빼기">✕</button></td></tr>';
+    });
+    h+='</tbody></table></div>';
+    h+='<div class="store-note">기록은 이 브라우저에 저장돼요. 다른 PC에서 보려면 엑셀로 받아 두거나 그 PC에서 원본을 다시 넣어 주세요.</div></div>';
+    $('#view').innerHTML=h; wireSales();
+  }
+  function wireSales(){
+    var d=$('#sdl'); if(d) d.onclick=function(){
+      var list=salesLoad(); if(!list.length){ toast('기록이 없어요'); return; }
+      loadLibs().then(function(){ return SalesBook.buildExcel(list, ExcelJS); }).then(function(buf){
+        var url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+        var months=Array.from(new Set(list.map(function(r){return r.month}))).sort();
+        var name='제이피코퍼레이션_식자재_매출현황_'+(months[0]||'')+(months.length>1?'_'+months[months.length-1]:'')+'.xlsx';
+        var a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){a.remove()},1000); toast(name+' 저장');
+      }).catch(function(e){ toast('엑셀을 만들지 못했어요: '+(e&&e.message||e)); });
+    };
+    var c=$('#sclear'); if(c) c.onclick=function(){ if(c.dataset.sure){ salesSave([]); jobs.length=0; render(); counts(); toast('기록을 모두 지웠어요'); } else { c.dataset.sure='1'; c.textContent='한 번 더 누르면 모두 지워요'; setTimeout(function(){ if(c){ delete c.dataset.sure; c.textContent='기록 지우기'; } },3000); } };
+    document.querySelectorAll('.chip[data-m]').forEach(function(b){ b.onclick=function(){ salesUI.metric=b.dataset.m; renderSales(); }; });
+    document.querySelectorAll('.chip[data-vf]').forEach(function(b){ b.onclick=function(){ salesUI.vendor=b.dataset.vf; renderSales(); }; });
+    document.querySelectorAll('.rm[data-k]').forEach(function(b){ b.onclick=function(){ salesSave(salesLoad().filter(function(x){ return x.key!==b.dataset.k; })); renderSales(); }; });
+  }
   function monTable(list, cls, scroll){
     var h='<div class="tbl-wrap"'+(scroll?'':' style="max-height:none"')+'><table><thead><tr><th class="l">번호</th><th class="l">품목코드</th><th class="l">분류</th><th class="l">품목명 · 규격</th><th>수량</th><th class="l">단위</th><th>평균단가</th><th>매출금액</th></tr></thead><tbody>';
     var sum=0;
