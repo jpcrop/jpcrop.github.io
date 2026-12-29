@@ -1,5 +1,5 @@
 'use strict';
-const getForm=async()=>{const r=await fetch('form.bin?v=3');if(!r.ok)throw 0;return new Uint8Array(await r.arrayBuffer())};
+const getForm=async()=>{const r=await fetch('form.bin?v=4');if(!r.ok)throw 0;return new Uint8Array(await r.arrayBuffer())};
 /* 원 명단, 단가, 공급사 정보는 이 파일에 넣지 않는다. 로그인한 뒤 거래명세서 저장소에서 읽는다.
    계약서 내용은 같은 저장소의 config 칸에 bk_ct_ 로 시작하는 따로 된 문서로만 쓴다. bk_ 로 시작하는 문서는 거래명세서 사이트의 백업·되돌리기가 건드리지 않는다. */
 const API='https://script.google.com/macros/s/AKfycby2YEFs2tESf3DOzPPQ2CDfHdTVZM4LA65YCOv3oxIv8CDyq1oOaoSbDZ3bqMTr6sm6/exec';
@@ -111,6 +111,8 @@ async function build(d){
   z.file(p,x.replace(/\{\{([^}]+)\}\}/g,(_,k)=>X(V[k]??'')));
   return z.generateAsync({type:'uint8array',compression:'DEFLATE'})}
 let sn=0;const show=async(d,el)=>{const k='dx'+ ++sn;await docx.renderAsync(new Blob([await build(d)]),el,null,{className:k,inWrapper:false,ignoreLastRenderedPageBreak:true,useBase64URL:true});el.querySelectorAll('section.'+k).forEach(x=>x.classList.add('dxp'));
+  /* 화면과 인쇄에서도 도장이 "(인)" 글자 위에 겹치게 한다 */
+  el.querySelectorAll('td').forEach(td=>{const g=td.querySelector('img'),t=[...td.querySelectorAll('span')].find(x=>x.textContent.trim()==='(인)'&&!x.querySelector('span'));if(!g||!t)return;const box=g.parentElement;t.style.cssText+=';position:relative;display:inline-block';g.style.cssText='position:absolute;left:50%;top:50%;height:29.8pt;width:auto;max-width:none;transform:translate(-50%,-50%)';t.append(g);if(box!==td&&!box.childNodes.length)box.remove()});
   /* 맑은 고딕·바탕이 없는 기기(맥, 휴대폰)에서도 비슷한 글꼴로 보이게 한다 */
   const ff=t=>/바탕/.test(t)?'"바탕",Batang,AppleMyungjo,"Noto Serif CJK KR",serif':'"맑은 고딕","Malgun Gothic","Apple SD Gothic Neo","Pretendard Variable",sans-serif';
   el.querySelectorAll('[style*=font-family]').forEach(x=>x.style.fontFamily=ff(x.style.fontFamily));el.querySelectorAll('style').forEach(x=>x.textContent=x.textContent.replace(/font-family:\s*([^;}]*(?:맑은 고딕|바탕)[^;}]*)/g,(_,f)=>'font-family:'+ff(f)))};
