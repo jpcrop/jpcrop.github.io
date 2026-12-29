@@ -1,5 +1,5 @@
 'use strict';
-const getForm=async()=>{const r=await fetch('form.bin?v=4');if(!r.ok)throw 0;return new Uint8Array(await r.arrayBuffer())};
+const getForm=async()=>{const r=await fetch('form.bin?v=5');if(!r.ok)throw 0;return new Uint8Array(await r.arrayBuffer())};
 /* 원 명단, 단가, 공급사 정보는 이 파일에 넣지 않는다. 로그인한 뒤 거래명세서 저장소에서 읽는다.
    계약서 내용은 같은 저장소의 config 칸에 bk_ct_ 로 시작하는 따로 된 문서로만 쓴다. bk_ 로 시작하는 문서는 거래명세서 사이트의 백업·되돌리기가 건드리지 않는다. */
 const API='https://script.google.com/macros/s/AKfycby2YEFs2tESf3DOzPPQ2CDfHdTVZM4LA65YCOv3oxIv8CDyq1oOaoSbDZ3bqMTr6sm6/exec';
