@@ -79,3 +79,6 @@ textarea.in{font:inherit;height:auto;padding:9px 12px;resize:vertical;line-heigh
 body:has(#un:not([hidden])) #msg{bottom:92px}.dg label.fl textarea.in{height:118px}
 #pn .set .in{min-width:0}
 @media(max-width:760px){.top #sv{display:block;font-size:11.5px}}
+.lg{width:20px;height:20px;flex:none;vertical-align:-5px}.sl0{display:flex;align-items:center;gap:2px;padding-left:9px}.sg h4 .lg{width:28px;height:28px;margin-right:9px;vertical-align:-8px}.dh .tag .lg{width:15px;height:15px;margin-right:5px;vertical-align:-3px}
+#ct th:last-child,#ct td:last-child{position:sticky;right:0;background:var(--card);z-index:1;padding:0 12px;box-shadow:-1px 0 0 var(--line)}#ct th:last-child{z-index:3}
+#ct thead tr,#ct th:last-child{background:#faf8f3}#ct th:last-child{box-shadow:inset 0 -1px var(--line2),-1px 0 0 var(--line)}
